@@ -25,7 +25,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.6.1</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.6.2</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -84,8 +84,7 @@
  <label>Verschlüsseltes Backup wiederherstellen</label><input id="restore" type="file" accept="application/json"><button class="secondary" style="width:100%;margin-top:9px" onclick="restore()">Backup importieren</button></div>
  <div class="card"><h2>App-Sicherheit</h2><p class="muted">Lokale Datenbank: AES-256-GCM. Schlüsselableitung: PBKDF2-SHA-256. Die Daten verlassen dein iPhone nicht. Die App sperrt sich nach fünf Minuten im Hintergrund.</p><div class="muted" id="securityState">Datenbankstatus wird geprüft …</div>
  <div style="margin-top:14px"><b>Biometrische Entsperrung</b><p class="muted">Face ID schützt einen zusätzlichen Schlüssel, mit dem dieselbe lokal verschlüsselte Datenbank entsperrt wird. Das bisherige Passwort bleibt als Rückfallmöglichkeit erhalten.</p>
- <div class="muted" id="passkeyState">Noch nicht eingerichtet.</div>
- <button class="secondary" style="width:100%;margin-top:9px" id="passkeyTestButton" onclick="testPasskeyPRF()">Face ID / Passkey testen</button>
+ <div class="muted" id="biometricState">Noch nicht eingerichtet.</div>
  <button class="primary" style="width:100%;margin-top:9px" id="enableBiometricButton" onclick="enableBiometricUnlock()">Face ID zum Entsperren aktivieren</button>
  <button class="secondary hidden" style="width:100%;margin-top:9px" id="disableBiometricButton" onclick="disableBiometricUnlock()">Face ID deaktivieren</button></div></div>
  <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b>0.6.1</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
@@ -201,78 +200,33 @@ function fromB64Url(s){
  while(s.length%4)s+='=';
  return Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 }
-async function testPasskeyPRF(){
- const btn=document.getElementById('passkeyTestButton');
- const state=document.getElementById('passkeyState');
- if(!window.isSecureContext||!window.PublicKeyCredential||!navigator.credentials){
-  alert('Diese Safari-Version unterstützt die benötigten Passkey-Funktionen nicht.');
-  return;
- }
- btn.disabled=true;state.textContent='Prüfe Passkey- und PRF-Unterstützung …';
- try{
-  const rpId=location.hostname;
-  const platformAvailable=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-  if(!platformAvailable)throw new Error('Auf diesem Gerät wurde kein biometrischer Plattform-Authentifikator gefunden.');
-  let saved=null;
-  try{saved=JSON.parse(localStorage.getItem(PASSKEY_TEST_KEY)||'null')}catch{}
-  let credentialId, salt;
-  if(saved&&saved.credentialId&&saved.salt){
-   credentialId=fromB64Url(saved.credentialId);salt=fromB64Url(saved.salt);
-  }else{
-   const challenge=randomBytes(32),userId=randomBytes(16);
-   const created=await navigator.credentials.create({publicKey:{
-    rp:{id:rpId,name:'PKV Manager'},
-    user:{id:userId,name:'pkv-manager',displayName:'PKV Manager'},
-    challenge,
-    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
-    authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},
-    timeout:60000,
-    attestation:'none',
-    extensions:{prf:{}}
-   }});
-   if(!created)throw new Error('Passkey-Erstellung wurde abgebrochen.');
-   const result=created.getClientExtensionResults();
-   if(!result||!result.prf||result.prf.enabled!==true)throw new Error('Der Passkey wurde erstellt, aber PRF ist nicht verfügbar. Die Datenbank bleibt unverändert.');
-   credentialId=new Uint8Array(created.rawId);
-   salt=randomBytes(32);
-   saved={credentialId:toB64Url(credentialId),salt:toB64Url(salt),createdAt:new Date().toISOString(),rpId};
-   localStorage.setItem(PASSKEY_TEST_KEY,JSON.stringify(saved));
-  }
-  const assertion=await navigator.credentials.get({publicKey:{
-   challenge:randomBytes(32),
-   rpId,
-   allowCredentials:[{type:'public-key',id:credentialId}],
-   userVerification:'required',
-   timeout:60000,
-   extensions:{prf:{eval:{first:salt}}}
-  }});
-  if(!assertion)throw new Error('Passkey-Anmeldung wurde abgebrochen.');
-  const output=assertion.getClientExtensionResults();
-  const first=output&&output.prf&&output.prf.results&&output.prf.results.first;
-  if(!first||new Uint8Array(first).length!==32)throw new Error('Face ID hat den Passkey bestätigt, aber Safari hat kein verwertbares PRF-Ergebnis geliefert. Die Datenbank bleibt unverändert.');
-  state.textContent='Erfolgreich getestet: Plattform-Passkey und PRF liefern ein 32-Byte-Schlüsselergebnis. Die bestehende Passwortverschlüsselung ist weiterhin aktiv. Du kannst Face ID jetzt zusätzlich aktivieren.';
-  alert('Face ID / Passkey und PRF funktionieren auf diesem iPhone. Die Datenbank wurde noch nicht auf biometrisches Entsperren umgestellt.');
- }catch(e){
-  const msg=e&&e.name==='NotAllowedError'?'Vorgang abgebrochen oder nicht bestätigt. Bitte erneut versuchen.':(e.message||'Passkey-Test fehlgeschlagen.');
-  state.textContent='Test nicht erfolgreich: '+msg;
-  alert(msg);
- }finally{btn.disabled=false}
+async function createPasskeyRecord(){
+ if(!window.isSecureContext||!window.PublicKeyCredential||!navigator.credentials)throw new Error('Diese Safari-Version unterstützt die benötigten Passkey-Funktionen nicht.');
+ const platformAvailable=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+ if(!platformAvailable)throw new Error('Auf diesem Gerät wurde kein biometrischer Plattform-Authentifikator gefunden.');
+ const rpId=location.hostname,challenge=randomBytes(32),userId=randomBytes(16);
+ const created=await navigator.credentials.create({publicKey:{
+  rp:{id:rpId,name:'PKV Manager'},
+  user:{id:userId,name:'pkv-manager',displayName:'PKV Manager'},
+  challenge,
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+  authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},
+  timeout:60000,attestation:'none',extensions:{prf:{}}
+ }});
+ if(!created)throw new Error('Passkey-Erstellung wurde abgebrochen.');
+ const result=created.getClientExtensionResults();
+ if(!result||!result.prf||result.prf.enabled!==true)throw new Error('Dieser Passkey unterstützt die erforderliche Schlüsselableitung (PRF) nicht. Die Datenbank bleibt unverändert.');
+ const saved={credentialId:toB64Url(new Uint8Array(created.rawId)),salt:toB64Url(randomBytes(32)),createdAt:new Date().toISOString(),rpId};
+ localStorage.setItem(PASSKEY_TEST_KEY,JSON.stringify(saved));
+ return saved;
 }
-function refreshPasskeyState(){
- const el=document.getElementById('passkeyState');if(!el)return;
- try{
-  const saved=JSON.parse(localStorage.getItem(PASSKEY_TEST_KEY)||'null');
-  if(saved)el.textContent='Passkey wurde auf diesem Gerät angelegt. PRF-Test kann erneut ausgeführt werden.';
- }catch{}
-}
-
 async function deriveBiometricWrapKey(prfBytes,salt){
  const material=await crypto.subtle.importKey('raw',prfBytes,'HKDF',false,['deriveKey']);
  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:enc.encode('PKV-Manager-Biometric-Unlock-v1')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 function readPasskeyRecord(){
  let saved=null;try{saved=JSON.parse(localStorage.getItem(PASSKEY_TEST_KEY)||'null')}catch{}
- if(!saved||!saved.credentialId||!saved.salt)throw new Error('Bitte zuerst den Face-ID-/Passkey-Test erfolgreich ausführen.');
+ if(!saved||!saved.credentialId||!saved.salt)throw new Error('Bitte Face ID zuerst über „Face ID zum Entsperren aktivieren“ einrichten.');
  if(saved.rpId!==location.hostname)throw new Error('Der Passkey gehört zu einer anderen App-Adresse.');
  return saved;
 }
@@ -290,7 +244,7 @@ async function enableBiometricUnlock(){
  if(!cryptoKey.extractable){alert('Bitte die App einmal vollständig sperren und mit deinem Passwort neu entsperren. Danach kannst du Face ID aktivieren.');return}
  const btn=document.getElementById('enableBiometricButton');btn.disabled=true;
  try{
-  const saved=readPasskeyRecord();
+  let saved;try{saved=readPasskeyRecord()}catch{saved=await createPasskeyRecord()}
   const prf=await getPRFAssertion(saved);
   const wrapKey=await deriveBiometricWrapKey(prf,fromB64Url(saved.salt));
   const rawMaster=await crypto.subtle.exportKey('raw',cryptoKey);
@@ -337,7 +291,7 @@ function refreshBiometricUI(){
  const face=document.getElementById('faceUnlockButton');if(face)face.classList.toggle('hidden',!enabled);
  const on=document.getElementById('disableBiometricButton');if(on)on.classList.toggle('hidden',!enabled);
  const activate=document.getElementById('enableBiometricButton');if(activate)activate.textContent=enabled?'Face ID erneut einrichten':'Face ID zum Entsperren aktivieren';
- const state=document.getElementById('passkeyState');if(state&&enabled)state.textContent='Face ID ist für die Entsperrung aktiviert. Das Passwort bleibt als Rückfallmöglichkeit erhalten.';
+ const state=document.getElementById('biometricState');if(state)state.textContent=enabled?'Face ID ist für die Entsperrung aktiviert. Das Passwort bleibt als Rückfallmöglichkeit erhalten.':'Face ID ist nicht eingerichtet. Das Passwort schützt deine Daten weiterhin.';
 }
 async function initializeSecureStore(){
  if(!crypto.subtle||location.protocol==='http:') {
@@ -406,7 +360,7 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='0.6.1';
+const APP_VERSION='0.6.2';
 let swRegistration=null, updateReloading=false;
 function showUpdateNotice(show){document.getElementById('updateNotice').classList.toggle('hidden',!show)}
 function watchWaitingWorker(){if(!swRegistration)return;showUpdateNotice(!!swRegistration.waiting);swRegistration.addEventListener('updatefound',()=>{const worker=swRegistration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice(true)})})}
@@ -417,5 +371,5 @@ if('serviceWorker'in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{swRegistration=reg;watchWaitingWorker();checkForAppUpdate(false);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkForAppUpdate(false)});window.addEventListener('focus',()=>checkForAppUpdate(false))}).catch(()=>{});
 }
 initializeSecureStore();
-refreshPasskeyState();
+refreshBiometricUI();
 </script></body></html>
