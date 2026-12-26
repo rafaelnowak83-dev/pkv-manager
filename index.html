@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102a43"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="PKV Manager">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<title>PKV Manager</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142536;background:#f3f6f9;--navy:#102a43;--green:#147a59;--line:#e2e9ef}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}header{background:var(--navy);color:#fff;padding:19px 17px 17px;border-radius:0 0 22px 22px}.head{display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0}header p{font-size:13px;color:#c7d5e0;margin:7px 0 0}main{max-width:760px;margin:auto;padding:13px 13px 100px}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tab{border:0;border-radius:99px;background:#e1e9ef;color:#28445d;padding:10px 14px;white-space:nowrap;font-weight:650}.tab.active{background:var(--navy);color:white}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin:11px 0;box-shadow:0 3px 12px #16324a08}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.eyebrow{font-size:10px;letter-spacing:.08em;color:#718395;font-weight:750}.big{font-size:26px;font-weight:800;margin:5px 0}.muted{font-size:12px;color:#718395;line-height:1.45}h2{font-size:17px;margin:2px 0 11px}.row{display:flex;justify-content:space-between;align-items:center;gap:9px}.metric{background:#f4f7f9;border-radius:12px;padding:12px}.good{color:var(--green)}label{display:block;font-size:12px;font-weight:700;margin:11px 0 5px}input,select{width:100%;border:1px solid #d5dfe7;border-radius:10px;padding:11px;font:inherit;background:#fff;color:#142536}button{font:inherit;cursor:pointer}.primary{background:var(--green);color:white;border:0;border-radius:11px;padding:12px 14px;width:100%;font-weight:750;margin-top:12px}.secondary{background:#eaf1f5;color:#19384e;border:0;border-radius:10px;padding:9px 11px;font-weight:650}.danger{color:#a63d3d;background:#fff0f0}.pill{font-size:10px;background:#e8f5ef;color:#14694f;padding:5px 8px;border-radius:99px}.invoice{padding:11px 0;border-bottom:1px solid #edf1f4}.invoice:last-child{border:0}.result{background:#eaf6f0;padding:13px;border-radius:12px;margin-top:12px}.notice{background:#fff8e7;border:1px solid #f1dfae;border-radius:12px;padding:12px;font-size:12px;line-height:1.45;color:#684d12}.hidden{display:none!important}.nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around}.nav button{background:none;border:0;color:#64798b;font-size:10px;font-weight:700}.nav button span{display:block;font-size:19px;margin-bottom:2px}.nav button.active{color:var(--green)}.section-title{margin:17px 2px 7px;font-size:12px;font-weight:800;color:#6b7f90;text-transform:uppercase;letter-spacing:.07em}.small-action{border:0;background:none;color:#147a59;font-weight:700;padding:5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tag{font-size:10px;background:#eef2f5;border-radius:99px;padding:4px 7px;color:#52687b}.bar{height:8px;background:#e7edf1;border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:#16815e}.footer{font-size:11px;color:#80909d;text-align:center;margin:15px 0}
+</style></head>
+<body>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill">Offline bereit</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<main>
+<div class="tabs" id="peopleTabs"></div>
+<section id="home">
+ <div class="grid">
+  <div class="metric"><div class="eyebrow">RECHNUNGEN IM JAHR</div><div class="big" id="mTotal">0,00 €</div><div class="muted" id="mCount">0 Belege</div></div>
+  <div class="metric"><div class="eyebrow">ERWARTETE ERSTATTUNG</div><div class="big" id="mRefund">0,00 €</div><div class="muted">gemäß hinterlegten Sätzen</div></div>
+ </div>
+ <div class="card"><div class="row"><h2>Wirtschaftlichkeitsvergleich</h2><span class="pill" id="yearPill"></span></div>
+  <div class="row"><span class="muted">BRE bei Leistungsfreiheit</span><b id="mBre">0,00 €</b></div>
+  <div class="row" style="margin-top:8px"><span class="muted">Erwartete Erstattung</span><b id="mExpected">0,00 €</b></div>
+  <div class="result"><div class="eyebrow">VEREINFACHTE ENTSCHEIDUNG</div><div class="big good" id="mDecision">Noch keine Daten</div><div class="muted" id="mDelta">Tarif- und Rechnungsdaten ergänzen.</div></div>
+  <p class="muted">Verglichen wird: erwartete Erstattung abzüglich verlorener BRE. Die konkrete BRE-Auslösung und tarifliche Sonderregeln müssen anhand deiner Versicherungsbedingungen geprüft werden.</p>
+ </div>
+ <div class="card"><div class="row"><h2>Letzte Rechnungen</h2><button class="small-action" onclick="page('bills')">Alle anzeigen</button></div><div id="recent" class="muted">Noch keine Rechnungen.</div></div>
+ <div class="notice">Dieser Prototyp ist für die Funktionsprüfung gedacht. Noch keine echten Rechnungen oder Gesundheitsdaten eintragen: Die produktive Verschlüsselung, Zugriffssperre und sichere Dokumentablage werden vor einer echten Nutzung ergänzt.</div>
+</section>
+<section id="bills" class="hidden">
+ <div class="card"><h2>Rechnung erfassen</h2>
+  <label>Bezeichnung / Leistungserbringer</label><input id="bName" placeholder="z. B. Zahnarztpraxis">
+  <div class="two"><div><label>Rechnungsbetrag (€)</label><input id="bAmount" type="number" min="0" step=".01" placeholder="0,00"></div><div><label>Erstattung (%)</label><input id="bRate" type="number" min="0" max="100" step="1" value="100"></div></div>
+  <div class="two"><div><label>Behandlungsdatum</label><input id="bDate" type="date"></div><div><label>Status</label><select id="bStatus"><option>Offen</option><option>Eingereicht</option><option>Erstattet</option><option>Selbst bezahlt</option></select></div></div>
+  <label>Leistungskategorie</label><select id="bCat"></select>
+  <button class="primary" onclick="addBill()">Rechnung speichern</button>
+ </div>
+ <div class="card"><h2>Rechnungsübersicht</h2><div id="billList" class="muted">Noch keine Rechnungen.</div></div>
+</section>
+<section id="config" class="hidden">
+ <div class="card"><h2>Versicherte Person & Tarif</h2>
+  <label>Name</label><input id="pName" placeholder="Name">
+  <label>Versicherer</label><input id="pInsurer" placeholder="Versicherungsgesellschaft">
+  <label>Tarifbezeichnung</label><input id="pTariff" placeholder="Tarif">
+  <div class="two"><div><label>Tarif gültig ab</label><input id="pFrom" type="date"></div><div><label>Tarif gültig bis</label><input id="pTo" type="date"></div></div>
+  <label>Jährliche Selbstbeteiligung (€)</label><input id="pDed" type="number" min="0" step=".01" value="0">
+  <button class="primary" onclick="saveProfile()">Person und Tarif speichern</button>
+ </div>
+ <div class="card"><h2>BRE-Modell</h2>
+  <label>Modell</label><select id="breMode" onchange="breModeChanged()"><option value="fixed">Pauschaler Betrag</option><option value="tiered">Gestaffelt nach leistungsfreien Jahren</option><option value="combined">Pauschale + Staffel</option></select>
+  <div id="fixedWrap"><label>Pauschale pro leistungsfreiem Jahr (€)</label><input id="breFixed" type="number" min="0" step=".01" value="0"></div>
+  <div id="tierWrap" class="hidden"><label>Staffelung: Jahr=Betrag, z. B. 1=200, 2=300, 3=400</label><input id="breTierMap" placeholder="1=200, 2=300, 3=400"></div>
+  <label>Aktuell erreichbare BRE (€)</label><input id="breCurrent" type="number" min="0" step=".01" value="0">
+  <label>Leistungsfreie Jahre bisher</label><input id="breYears" type="number" min="0" step="1" value="0">
+  <label>BRE-Verlust bei Einreichung</label><select id="breTrigger"><option value="any">Jede Einreichung lässt die BRE entfallen</option><option value="threshold">Nur bestimmte Leistungen / Bedingungen lösen BRE-Verlust aus</option><option value="unknown">Noch nicht bekannt</option></select>
+  <button class="primary" onclick="saveBre()">BRE-Einstellungen speichern</button>
+ </div>
+ <div class="card"><h2>Erstattungssätze nach Leistung</h2><p class="muted">Die Werte sind tarifabhängig. Bitte mit den eigenen Tarifbedingungen abgleichen.</p><div id="rateFields"></div><button class="primary" onclick="saveRates()">Erstattungssätze speichern</button></div>
+ <div class="card"><h2>Tarifhistorie</h2><div id="history"></div><p class="muted">In dieser Version wird die aktuelle Tarifperiode gespeichert. Die Verwaltung mehrerer aufeinanderfolgender Tarifperioden wird im nächsten Entwicklungsschritt ergänzt.</p></div>
+</section>
+<section id="data" class="hidden">
+ <div class="card"><h2>Datensicherung</h2><p class="muted">JSON-Export für Testdaten. Die Datei enthält sensible Informationen, sobald du echte Daten einträgst.</p><button class="secondary" style="width:100%" onclick="backup()">Backup exportieren</button>
+ <label>Backup wiederherstellen</label><input id="restore" type="file" accept="application/json"><button class="secondary" style="width:100%;margin-top:9px" onclick="restore()">Backup importieren</button></div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">In Safari: Teilen → „Zum Home-Bildschirm“. Für die Offline-Funktion muss die App einmal vollständig über HTTPS geladen worden sein.</p><button class="secondary" style="width:100%" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="notice">Wichtiger Stand: Die App-Shell kann offline bereitgestellt werden. Daten werden in dieser Entwicklungsfassung noch nicht verschlüsselt gespeichert. Vor Verwendung mit echten Versicherungsdaten müssen Verschlüsselung, automatische Sicherung und Wiederherstellung fertiggestellt und getestet sein.</div>
+</section>
+</main>
+<nav class="nav"><button class="active" data-page="home" onclick="page('home')"><span>⌂</span>Übersicht</button><button data-page="bills" onclick="page('bills')"><span>▤</span>Rechnungen</button><button data-page="config" onclick="page('config')"><span>⚙</span>Tarife</button><button data-page="data" onclick="page('data')"><span>⇧</span>Daten</button></nav>
+<script>
+const KEY='pkv-manager-v02';
+const categories=['Hausarzt','Facharzt','Zahnbehandlung','Zahnersatz','Medikamente','Heilmittel / Physiotherapie','Krankenhaus','Heilpraktiker','Sehhilfen','Sonstiges'];
+const defaults=()=>({people:[
+ {name:'Ich',insurer:'HanseMerkur',tariff:'Neuer Tarif',from:'',to:'',deductible:0,breMode:'fixed',breFixed:0,breCurrent:0,breYears:0,breTierMap:'',breTrigger:'unknown',rates:Object.fromEntries(categories.map(c=>[c,100])),bills:[],history:[]},
+ {name:'Sohn',insurer:'',tariff:'',from:'',to:'',deductible:0,breMode:'fixed',breFixed:0,breCurrent:0,breYears:0,breTierMap:'',breTrigger:'unknown',rates:Object.fromEntries(categories.map(c=>[c,100])),bills:[],history:[]}
+]});
+let db=load(),active=0;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){return defaults()}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function p(){return db.people[active]}
+function eur(v){return (Number(v)||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function parseTiers(s){let o={};(s||'').split(',').forEach(x=>{let [a,b]=x.split('=').map(y=>Number(y.trim()));if(a>0&&b>=0)o[a]=b});return o}
+function getBRE(x){if(x.breMode==='fixed')return Number(x.breCurrent||x.breFixed||0);if(x.breMode==='tiered'){let t=parseTiers(x.breTierMap);return Number(t[x.breYears]??x.breCurrent??0)}if(x.breMode==='combined'){let t=parseTiers(x.breTierMap);return Number(x.breFixed||0)+Number(t[x.breYears]||0)}return Number(x.breCurrent||0)}
+function page(id){['home','bills','config','data'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='config')fillConfig();render()}
+function render(){
+ document.getElementById('peopleTabs').innerHTML=db.people.map((x,i)=>`<button class="tab ${i===active?'active':''}" onclick="active=${i};render()">${esc(x.name||'Versicherter '+(i+1))}</button>`).join('');
+ document.getElementById('bCat').innerHTML=categories.map(c=>`<option>${esc(c)}</option>`).join('');
+ const x=p(),bs=x.bills||[],year=new Date().getFullYear(),annual=bs.filter(b=>(b.date||'').startsWith(String(year))),total=annual.reduce((s,b)=>s+Number(b.amount),0),refund=annual.reduce((s,b)=>s+Number(b.amount)*Number(b.rate)/100,0),bre=getBRE(x),delta=refund-bre;
+ document.getElementById('yearPill').textContent=String(year);document.getElementById('mTotal').textContent=eur(total);document.getElementById('mCount').textContent=annual.length+' Rechnungen';document.getElementById('mRefund').textContent=eur(refund);document.getElementById('mBre').textContent=eur(bre);document.getElementById('mExpected').textContent=eur(refund);
+ document.getElementById('mDecision').textContent=annual.length?(delta>0?'Einreichen rechnerisch günstiger':delta<0?'BRE behalten rechnerisch günstiger':'Gleichstand'):'Noch keine Daten';
+ document.getElementById('mDelta').textContent=annual.length?`Vereinfachter Unterschied: ${eur(Math.abs(delta))}.`:'Bitte Tarif- und Rechnungsdaten erfassen.';
+ const recent=bs.slice(-3).reverse();document.getElementById('recent').innerHTML=recent.length?recent.map(billHtml).join(''):'Noch keine Rechnungen.';
+ document.getElementById('billList').innerHTML=bs.length?[...bs].reverse().map(billHtml).join(''):'Noch keine Rechnungen.';
+}
+function billHtml(b){return `<div class="invoice"><div class="row"><b>${esc(b.name)}</b><b>${eur(b.amount)}</b></div><div class="row muted"><span>${esc(b.category)} · ${esc(b.date||'ohne Datum')}</span><span>${esc(b.status)} · ${b.rate}%</span></div></div>`}
+function addBill(){let amount=Number(document.getElementById('bAmount').value),rate=Number(document.getElementById('bRate').value);if(!(amount>0)||rate<0||rate>100)return alert('Bitte Betrag und Erstattungssatz prüfen.');p().bills.push({name:document.getElementById('bName').value||'Rechnung',amount,rate,date:document.getElementById('bDate').value,status:document.getElementById('bStatus').value,category:document.getElementById('bCat').value});['bName','bAmount'].forEach(i=>document.getElementById(i).value='');persist();page('bills')}
+function fillConfig(){let x=p();[['pName','name'],['pInsurer','insurer'],['pTariff','tariff'],['pFrom','from'],['pTo','to'],['pDed','deductible'],['breMode','breMode'],['breFixed','breFixed'],['breCurrent','breCurrent'],['breYears','breYears'],['breTierMap','breTierMap'],['breTrigger','breTrigger']].forEach(([id,k])=>document.getElementById(id).value=x[k]??'');breModeChanged();document.getElementById('rateFields').innerHTML=categories.map(c=>`<div class="row" style="margin:8px 0"><label style="margin:0;flex:1">${esc(c)}</label><div style="width:95px"><input data-rate="${esc(c)}" type="number" min="0" max="100" value="${Number(x.rates?.[c]??100)}"></div><span class="muted">%</span></div>`).join('');document.getElementById('history').innerHTML=x.history?.length?x.history.map(h=>`<div class="invoice"><b>${esc(h.tariff)}</b><div class="muted">${esc(h.from||'ohne Start')} bis ${esc(h.to||'offen')} · ${esc(h.insurer)}</div></div>`).join(''):'<span class="muted">Noch keine Tarifwechsel dokumentiert.</span>'}
+function breModeChanged(){let m=document.getElementById('breMode').value;document.getElementById('fixedWrap').classList.toggle('hidden',m==='tiered');document.getElementById('tierWrap').classList.toggle('hidden',m==='fixed')}
+function saveProfile(){let x=p(),old={insurer:x.insurer,tariff:x.tariff,from:x.from,to:x.to};let vals={name:'pName',insurer:'pInsurer',tariff:'pTariff',from:'pFrom',to:'pTo',deductible:'pDed'};Object.entries(vals).forEach(([k,id])=>x[k]=['deductible'].includes(k)?Number(document.getElementById(id).value||0):document.getElementById(id).value);if(old.tariff&&old.tariff!==x.tariff)x.history.push(old);persist();alert('Versicherten- und Tarifdaten gespeichert.')}
+function saveBre(){let x=p();['breMode','breFixed','breCurrent','breYears','breTierMap','breTrigger'].forEach(k=>x[k]=document.getElementById(k).value);['breFixed','breCurrent','breYears'].forEach(k=>x[k]=Number(x[k]||0));persist();alert('BRE-Einstellungen gespeichert.')}
+function saveRates(){p().rates={};document.querySelectorAll('[data-rate]').forEach(i=>p().rates[i.dataset.rate]=Math.max(0,Math.min(100,Number(i.value||0))));persist();alert('Erstattungssätze gespeichert.')}
+function backup(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='pkv-manager-backup.json';a.click();URL.revokeObjectURL(u)}
+function restore(){let f=document.getElementById('restore').files[0];if(!f)return alert('Bitte Backup-Datei auswählen.');let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.people))throw 0;db=x;persist();alert('Backup wiederhergestellt.')}catch(e){alert('Ungültige Backup-Datei.')}};r.readAsText(f)}
+function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script></body></html>
