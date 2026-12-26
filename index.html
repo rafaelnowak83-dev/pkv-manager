@@ -11,7 +11,20 @@
 *{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}header{background:var(--navy);color:#fff;padding:19px 17px 17px;border-radius:0 0 22px 22px}.head{display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0}header p{font-size:13px;color:#c7d5e0;margin:7px 0 0}main{max-width:760px;margin:auto;padding:13px 13px 100px}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tab{border:0;border-radius:99px;background:#e1e9ef;color:#28445d;padding:10px 14px;white-space:nowrap;font-weight:650}.tab.active{background:var(--navy);color:white}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin:11px 0;box-shadow:0 3px 12px #16324a08}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.eyebrow{font-size:10px;letter-spacing:.08em;color:#718395;font-weight:750}.big{font-size:26px;font-weight:800;margin:5px 0}.muted{font-size:12px;color:#718395;line-height:1.45}h2{font-size:17px;margin:2px 0 11px}.row{display:flex;justify-content:space-between;align-items:center;gap:9px}.metric{background:#f4f7f9;border-radius:12px;padding:12px}.good{color:var(--green)}label{display:block;font-size:12px;font-weight:700;margin:11px 0 5px}input,select{width:100%;border:1px solid #d5dfe7;border-radius:10px;padding:11px;font:inherit;background:#fff;color:#142536}button{font:inherit;cursor:pointer}.primary{background:var(--green);color:white;border:0;border-radius:11px;padding:12px 14px;width:100%;font-weight:750;margin-top:12px}.secondary{background:#eaf1f5;color:#19384e;border:0;border-radius:10px;padding:9px 11px;font-weight:650}.danger{color:#a63d3d;background:#fff0f0}.pill{font-size:10px;background:#e8f5ef;color:#14694f;padding:5px 8px;border-radius:99px}.invoice{padding:11px 0;border-bottom:1px solid #edf1f4}.invoice:last-child{border:0}.result{background:#eaf6f0;padding:13px;border-radius:12px;margin-top:12px}.notice{background:#fff8e7;border:1px solid #f1dfae;border-radius:12px;padding:12px;font-size:12px;line-height:1.45;color:#684d12}.hidden{display:none!important}.nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around}.nav button{background:none;border:0;color:#64798b;font-size:10px;font-weight:700}.nav button span{display:block;font-size:19px;margin-bottom:2px}.nav button.active{color:var(--green)}.section-title{margin:17px 2px 7px;font-size:12px;font-weight:800;color:#6b7f90;text-transform:uppercase;letter-spacing:.07em}.small-action{border:0;background:none;color:#147a59;font-weight:700;padding:5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tag{font-size:10px;background:#eef2f5;border-radius:99px;padding:4px 7px;color:#52687b}.bar{height:8px;background:#e7edf1;border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:#16815e}.footer{font-size:11px;color:#80909d;text-align:center;margin:15px 0}
 </style></head>
 <body>
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.4.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+
+<div id="securityGate" style="position:fixed;inset:0;z-index:9999;background:#f3f6f9;display:flex;align-items:center;justify-content:center;padding:22px">
+ <div class="card" style="width:100%;max-width:440px;padding:22px">
+  <div style="font-size:30px;text-align:center">🔐</div>
+  <h2 id="gateTitle" style="text-align:center">PKV Manager schützen</h2>
+  <p class="muted" id="gateText">Lege ein starkes Passwort fest. Es verschlüsselt deine lokale Datenbank und wird nicht an einen Server übertragen.</p>
+  <label id="passLabel">Neues Passwort</label><input id="gatePassword" type="password" autocomplete="new-password" placeholder="Mindestens 12 Zeichen">
+  <div id="confirmWrap"><label>Passwort wiederholen</label><input id="gateConfirm" type="password" autocomplete="new-password" placeholder="Passwort wiederholen"></div>
+  <button class="primary" id="gateButton" onclick="gateSubmit()">Datenbank verschlüsseln</button>
+  <p class="muted" id="gateHint" style="margin-top:12px">Wichtig: Ohne dieses Passwort und ohne ein aktuelles Backup können die Daten nicht wiederhergestellt werden.</p>
+ </div>
+</div>
+
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.5.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -31,7 +44,7 @@
   <p class="muted">Verglichen wird: erwartete Erstattung abzüglich verlorener BRE. Die konkrete BRE-Auslösung und tarifliche Sonderregeln müssen anhand deiner Versicherungsbedingungen geprüft werden.</p>
  </div>
  <div class="card"><div class="row"><h2>Letzte Rechnungen</h2><button class="small-action" onclick="page('bills')">Alle anzeigen</button></div><div id="recent" class="muted">Noch keine Rechnungen.</div></div>
- <div class="notice">Dieser Prototyp ist für die Funktionsprüfung gedacht. Noch keine echten Rechnungen oder Gesundheitsdaten eintragen: Die produktive Verschlüsselung, Zugriffssperre und sichere Dokumentablage werden vor einer echten Nutzung ergänzt.</div>
+ <div class="notice">Die Datenbank wird lokal mit AES-256-GCM verschlüsselt. Diese Entwicklungsfassung ist noch nicht sicherheitsauditiert. Bitte vorerst keine echten Rechnungs- oder Gesundheitsdaten verwenden.</div>
 </section>
 <section id="bills" class="hidden">
  <div class="card"><h2>Rechnung erfassen</h2>
@@ -66,9 +79,10 @@
  <div class="card"><h2>Tarifhistorie</h2><div id="history"></div><p class="muted">In dieser Version wird die aktuelle Tarifperiode gespeichert. Die Verwaltung mehrerer aufeinanderfolgender Tarifperioden wird im nächsten Entwicklungsschritt ergänzt.</p></div>
 </section>
 <section id="data" class="hidden">
- <div class="card"><h2>Datensicherung</h2><p class="muted">JSON-Export für Testdaten. Die Datei enthält sensible Informationen, sobald du echte Daten einträgst.</p><button class="secondary" style="width:100%" onclick="backup()">Backup exportieren</button>
- <label>Backup wiederherstellen</label><input id="restore" type="file" accept="application/json"><button class="secondary" style="width:100%;margin-top:9px" onclick="restore()">Backup importieren</button></div>
- <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b>0.4.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="card"><h2>Datensicherung</h2><p class="muted">Backups werden verschlüsselt exportiert. Bewahre dein Passwort sicher auf: Ohne Passwort ist eine Wiederherstellung nicht möglich.</p><button class="secondary" style="width:100%" onclick="backup()">Verschlüsseltes Backup exportieren</button>
+ <label>Verschlüsseltes Backup wiederherstellen</label><input id="restore" type="file" accept="application/json"><button class="secondary" style="width:100%;margin-top:9px" onclick="restore()">Backup importieren</button></div>
+ <div class="card"><h2>App-Sicherheit</h2><p class="muted">Lokale Datenbank: AES-256-GCM. Schlüsselableitung: PBKDF2-SHA-256. Die Daten verlassen dein iPhone nicht. Die App sperrt sich nach fünf Minuten im Hintergrund.</p><div class="muted" id="securityState">Datenbankstatus wird geprüft …</div></div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b>0.5.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
  <div class="notice">Wichtiger Stand: Die App-Shell kann offline bereitgestellt werden. Daten werden in dieser Entwicklungsfassung noch nicht verschlüsselt gespeichert. Vor Verwendung mit echten Versicherungsdaten müssen Verschlüsselung, automatische Sicherung und Wiederherstellung fertiggestellt und getestet sein.</div>
 </section>
 </main>
@@ -80,9 +94,111 @@ const defaults=()=>({people:[
  {name:'Ich',insurer:'HanseMerkur',tariff:'Neuer Tarif',from:'',to:'',deductible:0,breMode:'fixed',breFixed:0,breCurrent:0,breYears:0,breTierMap:'',breTrigger:'unknown',rates:Object.fromEntries(categories.map(c=>[c,100])),bills:[],history:[]},
  {name:'Sohn',insurer:'',tariff:'',from:'',to:'',deductible:0,breMode:'fixed',breFixed:0,breCurrent:0,breYears:0,breTierMap:'',breTrigger:'unknown',rates:Object.fromEntries(categories.map(c=>[c,100])),bills:[],history:[]}
 ]});
-let db=load(),active=0,editingIndex=null;
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){return defaults()}}
-function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+let db=defaults(),active=0,editingIndex=null;
+const ENC_KEY='pkv-manager-v05-encrypted';
+const LEGACY_KEY=KEY;
+let cryptoKey=null, lockTimer=null, gateMode='setup', pendingSalt=null, hiddenAt=null;
+const enc=new TextEncoder(), dec=new TextDecoder();
+function b64(bytes){let s='';bytes.forEach(v=>s+=String.fromCharCode(v));return btoa(s)}
+function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function randomBytes(n){return crypto.getRandomValues(new Uint8Array(n))}
+async function deriveKey(password,salt){
+ const material=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptPayload(payload,key=cryptoKey){
+ const iv=randomBytes(12),plain=enc.encode(JSON.stringify(payload));
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);
+ return {format:'pkv-manager-encrypted-backup',version:1,algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA-256',iterations:310000,salt:b64(pendingSalt),iv:b64(iv),ciphertext:b64(new Uint8Array(cipher))};
+}
+async function decryptPayload(bundle,password){
+ if(bundle.format!=='pkv-manager-encrypted-backup'||bundle.algorithm!=='AES-256-GCM')throw new Error('Unbekanntes Backup-Format.');
+ const salt=unb64(bundle.salt),iv=unb64(bundle.iv),cipher=unb64(bundle.ciphertext);
+ const key=await deriveKey(password,salt);
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher);
+ const value=JSON.parse(dec.decode(plain));
+ if(!Array.isArray(value.people))throw new Error('Backup enthält keine gültigen PKV-Daten.');
+ return {value,key,salt};
+}
+function scheduleLock(){
+ clearTimeout(lockTimer);
+ lockTimer=setTimeout(()=>lockApp(),5*60*1000);
+}
+function lockApp(){
+ if(!cryptoKey)return;
+ cryptoKey=null;db=defaults();
+ document.getElementById('securityGate').style.display='flex';
+ gateMode='unlock';
+ document.getElementById('gateTitle').textContent='PKV Manager gesperrt';
+ document.getElementById('gateText').textContent='Bitte Passwort eingeben, um deine lokal verschlüsselten Daten zu entsperren.';
+ document.getElementById('passLabel').textContent='Passwort';
+ document.getElementById('gatePassword').value='';
+ document.getElementById('confirmWrap').classList.add('hidden');
+ document.getElementById('gateButton').textContent='Entsperren';
+ document.getElementById('gateHint').textContent='Die Daten bleiben verschlüsselt auf diesem iPhone.';
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden'){hiddenAt=Date.now();clearTimeout(lockTimer);lockTimer=setTimeout(lockApp,5*60*1000);}
+ else if(cryptoKey){if(hiddenAt&&Date.now()-hiddenAt>=5*60*1000)lockApp();else scheduleLock();hiddenAt=null;}
+});
+window.addEventListener('pagehide',()=>{hiddenAt=Date.now();clearTimeout(lockTimer);lockTimer=setTimeout(lockApp,5*60*1000)});
+window.addEventListener('pageshow',()=>{if(cryptoKey&&hiddenAt&&Date.now()-hiddenAt>=5*60*1000)lockApp();else if(cryptoKey)scheduleLock();});
+async function gateSubmit(){
+ const password=document.getElementById('gatePassword').value;
+ const confirm=document.getElementById('gateConfirm').value;
+ const btn=document.getElementById('gateButton');btn.disabled=true;
+ try{
+  if(gateMode==='setup'){
+   if(password.length<12)throw new Error('Bitte ein Passwort mit mindestens 12 Zeichen verwenden.');
+   if(password!==confirm)throw new Error('Die Passwörter stimmen nicht überein.');
+   pendingSalt=randomBytes(16);cryptoKey=await deriveKey(password,pendingSalt);
+   const legacy=localStorage.getItem(LEGACY_KEY);
+   if(legacy){try{db=JSON.parse(legacy)||defaults()}catch{db=defaults()}}else db=defaults();
+   const bundle=await encryptPayload(db);
+   localStorage.setItem(ENC_KEY,JSON.stringify(bundle));
+   // Remove plaintext only after encrypted storage has been written and verified.
+   const check=JSON.parse(localStorage.getItem(ENC_KEY));
+   const verified=await decryptPayload(check,password);
+   if(!verified.value||!Array.isArray(verified.value.people))throw new Error('Prüfung der verschlüsselten Daten fehlgeschlagen.');
+   localStorage.removeItem(LEGACY_KEY);
+   cryptoKey=verified.key;pendingSalt=unb64(bundle.salt);
+  }else{
+   const stored=JSON.parse(localStorage.getItem(ENC_KEY));
+   if(!stored)throw new Error('Keine verschlüsselte Datenbank gefunden.');
+   const opened=await decryptPayload(stored,password);
+   db=opened.value;cryptoKey=opened.key;pendingSalt=opened.salt;
+  }
+  document.getElementById('securityGate').style.display='none';
+  document.getElementById('securityState').textContent='Entsperrt · lokal verschlüsselt · automatische Sperre nach fünf Minuten';
+  render();scheduleLock();
+ }catch(e){alert(e.message==='The operation failed.'?'Passwort falsch oder Daten beschädigt.':e.message)}
+ finally{btn.disabled=false}
+}
+async function persist(){
+ if(!cryptoKey){alert('Bitte zuerst die Datenbank entsperren.');return}
+ try{
+  const bundle=await encryptPayload(db);
+  localStorage.setItem(ENC_KEY,JSON.stringify(bundle));
+  render();scheduleLock();
+ }catch(e){alert('Speichern fehlgeschlagen. Bitte Speicherplatz prüfen.')}
+}
+async function initializeSecureStore(){
+ if(!crypto.subtle||location.protocol==='http:') {
+  document.getElementById('gateTitle').textContent='Sichere Verbindung erforderlich';
+  document.getElementById('gateText').textContent='Die Verschlüsselung benötigt HTTPS und Web Crypto. Öffne den PKV Manager über seine sichere GitHub-Pages-Adresse.';
+  document.getElementById('gateButton').classList.add('hidden');document.getElementById('confirmWrap').classList.add('hidden');return;
+ }
+ const stored=localStorage.getItem(ENC_KEY),legacy=localStorage.getItem(LEGACY_KEY);
+ gateMode=stored?'unlock':'setup';
+ document.getElementById('gateTitle').textContent=stored?'PKV Manager entsperren':'PKV Manager schützen';
+ document.getElementById('gateText').textContent=stored?'Bitte Passwort eingeben, um deine lokal verschlüsselten Daten zu entsperren.':'Lege ein starkes Passwort fest. Vorhandene Testdaten werden nach erfolgreicher Verschlüsselung übernommen.';
+ document.getElementById('passLabel').textContent=stored?'Passwort':'Neues Passwort';
+ document.getElementById('confirmWrap').classList.toggle('hidden',!!stored);
+ document.getElementById('gateButton').textContent=stored?'Entsperren':'Datenbank verschlüsseln';
+ document.getElementById('gateHint').textContent='Ohne Passwort und ohne ein aktuelles Backup können die Daten nicht wiederhergestellt werden. Bewahre dein Passwort sicher auf.';
+ document.getElementById('securityState').textContent=stored?'Verschlüsselte Datenbank vorhanden.':'Noch keine verschlüsselte Datenbank.';
+ if(!stored&&!legacy)db=defaults();
+}
 function p(){return db.people[active]}
 function eur(v){return (Number(v)||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -110,10 +226,28 @@ function breModeChanged(){let m=document.getElementById('breMode').value;documen
 function saveProfile(){let x=p(),old={insurer:x.insurer,tariff:x.tariff,from:x.from,to:x.to};let vals={name:'pName',insurer:'pInsurer',tariff:'pTariff',from:'pFrom',to:'pTo',deductible:'pDed'};Object.entries(vals).forEach(([k,id])=>x[k]=['deductible'].includes(k)?Number(document.getElementById(id).value||0):document.getElementById(id).value);if(old.tariff&&old.tariff!==x.tariff)x.history.push(old);persist();alert('Versicherten- und Tarifdaten gespeichert.')}
 function saveBre(){let x=p();['breMode','breFixed','breCurrent','breYears','breTierMap','breTrigger'].forEach(k=>x[k]=document.getElementById(k).value);['breFixed','breCurrent','breYears'].forEach(k=>x[k]=Number(x[k]||0));persist();alert('BRE-Einstellungen gespeichert.')}
 function saveRates(){p().rates={};document.querySelectorAll('[data-rate]').forEach(i=>p().rates[i.dataset.rate]=Math.max(0,Math.min(100,Number(i.value||0))));persist();alert('Erstattungssätze gespeichert.')}
-function backup(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='pkv-manager-backup.json';a.click();URL.revokeObjectURL(u)}
-function restore(){let f=document.getElementById('restore').files[0];if(!f)return alert('Bitte Backup-Datei auswählen.');let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.people))throw 0;db=x;persist();alert('Backup wiederhergestellt.')}catch(e){alert('Ungültige Backup-Datei.')}};r.readAsText(f)}
+async function backup(){
+ if(!cryptoKey)return alert('Bitte zuerst entsperren.');
+ try{
+  const bundle=await encryptPayload(db),a=document.createElement('a');
+  const u=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'}));
+  a.href=u;a.download='pkv-manager-verschluesselt-backup.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),1000);
+ }catch(e){alert('Backup konnte nicht erstellt werden.')}
+}
+async function restore(){
+ const f=document.getElementById('restore').files[0];if(!f)return alert('Bitte Backup-Datei auswählen.');
+ const password=prompt('Passwort des verschlüsselten Backups eingeben:');if(!password)return;
+ try{
+  const bundle=JSON.parse(await f.text()),opened=await decryptPayload(bundle,password);
+  if(!confirm('Das aktuelle Datenprofil wird durch das Backup ersetzt. Fortfahren?'))return;
+  db=opened.value;cryptoKey=opened.key;pendingSalt=opened.salt;
+  const local=await encryptPayload(db);localStorage.setItem(ENC_KEY,JSON.stringify(local));
+  render();scheduleLock();alert('Backup erfolgreich entschlüsselt und lokal gespeichert.');
+ }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
+}
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='0.4.0';
+const APP_VERSION='0.5.0';
 let swRegistration=null, updateReloading=false;
 function showUpdateNotice(show){document.getElementById('updateNotice').classList.toggle('hidden',!show)}
 function watchWaitingWorker(){if(!swRegistration)return;showUpdateNotice(!!swRegistration.waiting);swRegistration.addEventListener('updatefound',()=>{const worker=swRegistration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice(true)})})}
@@ -123,5 +257,5 @@ if('serviceWorker'in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(updateReloading)return;updateReloading=true;location.reload()});
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{swRegistration=reg;watchWaitingWorker();checkForAppUpdate(false);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkForAppUpdate(false)});window.addEventListener('focus',()=>checkForAppUpdate(false))}).catch(()=>{});
 }
-render();
+initializeSecureStore();
 </script></body></html>
