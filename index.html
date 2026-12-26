@@ -24,7 +24,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.5.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.5.1</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -82,7 +82,7 @@
  <div class="card"><h2>Datensicherung</h2><p class="muted">Backups werden verschlüsselt exportiert. Bewahre dein Passwort sicher auf: Ohne Passwort ist eine Wiederherstellung nicht möglich.</p><button class="secondary" style="width:100%" onclick="backup()">Verschlüsseltes Backup exportieren</button>
  <label>Verschlüsseltes Backup wiederherstellen</label><input id="restore" type="file" accept="application/json"><button class="secondary" style="width:100%;margin-top:9px" onclick="restore()">Backup importieren</button></div>
  <div class="card"><h2>App-Sicherheit</h2><p class="muted">Lokale Datenbank: AES-256-GCM. Schlüsselableitung: PBKDF2-SHA-256. Die Daten verlassen dein iPhone nicht. Die App sperrt sich nach fünf Minuten im Hintergrund.</p><div class="muted" id="securityState">Datenbankstatus wird geprüft …</div></div>
- <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b>0.5.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b>0.5.1</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
  <div class="notice">Wichtiger Stand: Die App-Shell kann offline bereitgestellt werden. Daten werden in dieser Entwicklungsfassung noch nicht verschlüsselt gespeichert. Vor Verwendung mit echten Versicherungsdaten müssen Verschlüsselung, automatische Sicherung und Wiederherstellung fertiggestellt und getestet sein.</div>
 </section>
 </main>
@@ -97,7 +97,7 @@ const defaults=()=>({people:[
 let db=defaults(),active=0,editingIndex=null;
 const ENC_KEY='pkv-manager-v05-encrypted';
 const LEGACY_KEY=KEY;
-let cryptoKey=null, lockTimer=null, gateMode='setup', pendingSalt=null, hiddenAt=null;
+let cryptoKey=null, lockTimer=null, gateMode='setup', pendingSalt=null;
 const enc=new TextEncoder(), dec=new TextDecoder();
 function b64(bytes){let s='';bytes.forEach(v=>s+=String.fromCharCode(v));return btoa(s)}
 function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
@@ -115,7 +115,9 @@ async function decryptPayload(bundle,password){
  if(bundle.format!=='pkv-manager-encrypted-backup'||bundle.algorithm!=='AES-256-GCM')throw new Error('Unbekanntes Backup-Format.');
  const salt=unb64(bundle.salt),iv=unb64(bundle.iv),cipher=unb64(bundle.ciphertext);
  const key=await deriveKey(password,salt);
- const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher);
+ let plain;
+ try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher)}
+ catch(e){throw new Error('Falsches Passwort.')}
  const value=JSON.parse(dec.decode(plain));
  if(!Array.isArray(value.people))throw new Error('Backup enthält keine gültigen PKV-Daten.');
  return {value,key,salt};
@@ -138,11 +140,10 @@ function lockApp(){
  document.getElementById('gateHint').textContent='Die Daten bleiben verschlüsselt auf diesem iPhone.';
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='hidden'){hiddenAt=Date.now();clearTimeout(lockTimer);lockTimer=setTimeout(lockApp,5*60*1000);}
- else if(cryptoKey){if(hiddenAt&&Date.now()-hiddenAt>=5*60*1000)lockApp();else scheduleLock();hiddenAt=null;}
+ if(document.visibilityState==='hidden'){clearTimeout(lockTimer);lockTimer=setTimeout(lockApp,5*60*1000);}
+ else if(cryptoKey)scheduleLock();
 });
-window.addEventListener('pagehide',()=>{hiddenAt=Date.now();clearTimeout(lockTimer);lockTimer=setTimeout(lockApp,5*60*1000)});
-window.addEventListener('pageshow',()=>{if(cryptoKey&&hiddenAt&&Date.now()-hiddenAt>=5*60*1000)lockApp();else if(cryptoKey)scheduleLock();});
+window.addEventListener('pagehide',()=>{clearTimeout(lockTimer);lockTimer=setTimeout(lockApp,5*60*1000)});
 async function gateSubmit(){
  const password=document.getElementById('gatePassword').value;
  const confirm=document.getElementById('gateConfirm').value;
@@ -171,7 +172,7 @@ async function gateSubmit(){
   document.getElementById('securityGate').style.display='none';
   document.getElementById('securityState').textContent='Entsperrt · lokal verschlüsselt · automatische Sperre nach fünf Minuten';
   render();scheduleLock();
- }catch(e){alert(e.message==='The operation failed.'?'Passwort falsch oder Daten beschädigt.':e.message)}
+ }catch(e){alert(e.message||'Entsperren fehlgeschlagen. Bitte erneut versuchen.')}
  finally{btn.disabled=false}
 }
 async function persist(){
@@ -247,7 +248,7 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='0.5.0';
+const APP_VERSION='0.5.1';
 let swRegistration=null, updateReloading=false;
 function showUpdateNotice(show){document.getElementById('updateNotice').classList.toggle('hidden',!show)}
 function watchWaitingWorker(){if(!swRegistration)return;showUpdateNotice(!!swRegistration.waiting);swRegistration.addEventListener('updatefound',()=>{const worker=swRegistration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice(true)})})}
