@@ -25,7 +25,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.9.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.9.1</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -104,7 +104,7 @@
  <div class="muted" id="biometricState">Noch nicht eingerichtet.</div>
  <button class="primary" style="width:100%;margin-top:9px" id="enableBiometricButton" onclick="enableBiometricUnlock()">Face ID zum Entsperren aktivieren</button>
  <button class="secondary hidden" style="width:100%;margin-top:9px" id="disableBiometricButton" onclick="disableBiometricUnlock()">Face ID deaktivieren</button></div></div>
- <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">0.9.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">0.9.1</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
  <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die Offline-Texterkennung für Bilder ist enthalten; PDF-OCR folgt später.</div>
 </section>
 </main>
@@ -408,15 +408,15 @@ function inferInvoiceFields(text){
 async function runInvoiceOCR(){
  const status=document.getElementById('ocrStatus'),preview=document.getElementById('ocrPreview'),button=document.getElementById('ocrButton');
  if(!selectedDocument){alert('Bitte zuerst ein Foto oder Bild auswählen.');return}
- if(!selectedDocument.type.startsWith('image/')){status.textContent='Die Texterkennung unterstützt in Version 0.9.0 zunächst nur Bilder. Bei PDFs bitte die Werte noch manuell eintragen.';return}
+ if(!selectedDocument.type.startsWith('image/')){status.textContent='Die Texterkennung unterstützt in Version 0.9.1 zunächst nur Bilder. Bei PDFs bitte die Werte noch manuell eintragen.';return}
  button.disabled=true;button.textContent='⏳ Erkennung läuft …';preview.classList.add('hidden');
  try{
   status.textContent='Lokale OCR-Engine wird gestartet …';
   const Tesseract=await loadOcrEngine();
   const worker=await Tesseract.createWorker('deu',1,{
-   workerPath:'./ocr/worker.min.js',
-   corePath:'./ocr/core',
-   langPath:'./ocr/lang',
+   workerPath:new URL('./ocr/worker.min.js',location.href).href,
+   corePath:new URL('./ocr/core/',location.href).href,
+   langPath:new URL('./ocr/lang/',location.href).href,
    cacheMethod:'none',
    logger:m=>{if(m.status)status.textContent='Texterkennung: '+m.status+(m.progress!=null?' '+Math.round(m.progress*100)+' %':'')}
   });
@@ -483,7 +483,7 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='0.9.0';
+const APP_VERSION='0.9.1';
 document.getElementById('appVersion').textContent='Version '+APP_VERSION;
 const installedVersionEl=document.getElementById('installedVersion');if(installedVersionEl)installedVersionEl.textContent=APP_VERSION;
 let swRegistration=null, updateReloading=false;
