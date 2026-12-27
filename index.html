@@ -104,8 +104,8 @@
  <div class="muted" id="biometricState">Noch nicht eingerichtet.</div>
  <button class="primary" style="width:100%;margin-top:9px" id="enableBiometricButton" onclick="enableBiometricUnlock()">Face ID zum Entsperren aktivieren</button>
  <button class="secondary hidden" style="width:100%;margin-top:9px" id="disableBiometricButton" onclick="disableBiometricUnlock()">Face ID deaktivieren</button></div></div>
- <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion" >0.9.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
- <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die automatische Offline-Texterkennung ist noch nicht enthalten.</div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">0.9.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die Offline-Texterkennung für Bilder ist enthalten; PDF-OCR folgt später.</div>
 </section>
 </main>
 <div id="cameraModal" class="hidden" style="position:fixed;inset:0;z-index:10001;background:#071522;color:white;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:12px">
@@ -375,7 +375,7 @@ async function loadOcrEngine(){
    const script=document.createElement('script');
    script.src='./ocr/tesseract.min.js';
    script.onload=()=>resolve(window.Tesseract);
-   script.onerror=()=>{ocrEnginePromise=null;reject(new Error('OCR-Bibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen.'))};
+   script.onerror=()=>{ocrEnginePromise=null;reject(new Error('Lokale OCR-Bibliothek fehlt. Bitte prüfen, ob ocr-assets.tar.gz im GitHub-Hauptverzeichnis liegt und die App vollständig aktualisiert wurde.'))};
    document.head.appendChild(script);
   });
  }
@@ -411,14 +411,13 @@ async function runInvoiceOCR(){
  if(!selectedDocument.type.startsWith('image/')){status.textContent='Die Texterkennung unterstützt in Version 0.9.0 zunächst nur Bilder. Bei PDFs bitte die Werte noch manuell eintragen.';return}
  button.disabled=true;button.textContent='⏳ Erkennung läuft …';preview.classList.add('hidden');
  try{
-  status.textContent='Lokale OCR-Engine wird gestartet. Beim ersten Start werden die Sprachdaten aus dem App-Paket geladen …';
+  status.textContent='Lokale OCR-Engine wird gestartet …';
   const Tesseract=await loadOcrEngine();
   const worker=await Tesseract.createWorker('deu',1,{
    workerPath:'./ocr/worker.min.js',
-   corePath:'./ocr/core/',
-   langPath:'./ocr/lang/',
-   gzip:false,
-   cacheMethod:'write',
+   corePath:'./ocr/core',
+   langPath:'./ocr/lang',
+   cacheMethod:'none',
    logger:m=>{if(m.status)status.textContent='Texterkennung: '+m.status+(m.progress!=null?' '+Math.round(m.progress*100)+' %':'')}
   });
   const {data}=await worker.recognize(selectedDocument);
