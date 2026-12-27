@@ -63,7 +63,11 @@
    <button class="secondary" type="button" style="width:100%;margin-top:8px" onclick="document.getElementById('pdfPicker').click()">📄 PDF auswählen</button>
    <input id="photoPicker" class="hidden" type="file" accept="image/*" onchange="selectDocument(this.files[0])">
    <input id="pdfPicker" class="hidden" type="file" accept="application/pdf,.pdf" onchange="selectDocument(this.files[0])">
-   <div id="documentSelection" class="muted" style="margin-top:8px">Noch kein Dokument ausgewählt.</div><p class="muted" style="margin:7px 0 0">Hinweis: Kamera, Bild- und PDF-Archivierung sind in 0.7.0 enthalten. Die automatische Offline-Texterkennung wird im nächsten Entwicklungsschritt ergänzt; bis dahin bitte Betrag und Datum manuell prüfen/eintragen.</p>
+   <div id="documentSelection" class="muted" style="margin-top:8px">Noch kein Dokument ausgewählt.</div>
+   <button class="secondary" id="ocrButton" type="button" style="width:100%;margin-top:9px" onclick="runInvoiceOCR()">🔎 Rechnung aus Bild erkennen</button>
+   <div id="ocrStatus" class="muted" style="margin-top:7px">Texterkennung läuft direkt auf dem iPhone. Beim ersten Start werden die OCR-Dateien einmalig aus dem Internet geladen und lokal zwischengespeichert. Danach sollte die Erkennung auch offline funktionieren.</div>
+   <div id="ocrPreview" class="muted hidden" style="margin-top:8px;white-space:pre-wrap;max-height:150px;overflow:auto"></div>
+   <p class="muted" style="margin:7px 0 0">Hinweis: OCR zunächst für Fotos/Bilder. PDF-Originale werden weiterhin verschlüsselt archiviert; PDF-Texterkennung folgt später. Erkannte Werte bitte immer prüfen.</p>
    <button id="removeSelectedDocument" class="small-action hidden" type="button" onclick="clearSelectedDocument()">Auswahl entfernen</button>
   </div>
   <button class="primary" id="billSaveBtn" onclick="saveBill()">Rechnung speichern</button>
@@ -362,6 +366,73 @@ async function deleteEncryptedDocument(id){if(!id)return;const database=await op
 async function listEncryptedDocuments(){const database=await openDocumentDB();const all=await new Promise((resolve,reject)=>{const tx=database.transaction(DOC_STORE,'readonly'),r=tx.objectStore(DOC_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});database.close();return all}
 async function exportDocumentRecords(){const records=await listEncryptedDocuments(),out=[];for(const r of records){const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(r.iv)},cryptoKey,r.ciphertext);out.push({id:r.id,name:r.name,type:r.type,size:r.size,data:b64(new Uint8Array(plain))})}return out}
 async function importDocumentRecords(records){const prepared=[];for(const r of records||[]){const bytes=unb64(r.data),iv=randomBytes(12),ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,bytes);prepared.push({id:r.id,name:r.name,type:r.type,size:r.size,iv:b64(iv),ciphertext})}const database=await openDocumentDB();await new Promise((resolve,reject)=>{const tx=database.transaction(DOC_STORE,'readwrite'),store=tx.objectStore(DOC_STORE);store.clear();prepared.forEach(r=>store.put(r));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});database.close()}
+
+let ocrEnginePromise=null;
+async function loadOcrEngine(){
+ if(window.Tesseract)return window.Tesseract;
+ if(!ocrEnginePromise){
+  ocrEnginePromise=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+   script.onload=()=>resolve(window.Tesseract);
+   script.onerror=()=>{ocrEnginePromise=null;reject(new Error('OCR-Bibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen.'))};
+   document.head.appendChild(script);
+  });
+ }
+ return ocrEnginePromise;
+}
+function inferInvoiceFields(text){
+ const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const result={};
+ const dateMatches=[...text.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](20\d{2})\b/g)];
+ if(dateMatches.length){
+  const m=dateMatches[0];result.date=`${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+ }
+ const money=[...text.matchAll(/(?:€\s*)?(\d{1,3}(?:[.\s]\d{3})*(?:,\d{2})|\d+(?:,\d{2}))\s*€/g)];
+ let amount=null;
+ const priorityLines=lines.filter(x=>/(gesamtbetrag|rechnungsbetrag|zahlbetrag|zu zahlen|endbetrag|betrag\s*gesamt)/i.test(x));
+ for(const line of priorityLines){
+  const m=line.match(/(\d{1,3}(?:[.\s]\d{3})*(?:,\d{2})|\d+(?:,\d{2}))/);
+  if(m){amount=m[1];break}
+ }
+ if(!amount&&money.length)amount=money[money.length-1][1];
+ if(amount)result.amount=Number(amount.replace(/[.\s]/g,'').replace(',','.'));
+ const ignore=/^(rechnung|privatrechnung|ärztliche|zahnarzt|patient|seite|datum|rechnungsnummer)/i;
+ const provider=lines.find(x=>x.length>3&&!ignore.test(x)&&!/\d{4,}/.test(x));
+ if(provider)result.name=provider.slice(0,70);
+ const t=text.toLowerCase();
+ const cats=[['Zahnbehandlung',/zahnärzt|zahnbehandlung|zahnmedizin|prophylaxe/],['Zahnersatz',/zahnersatz|krone|implantat|brücke/],['Medikamente',/apotheke|medikament|arznei|rezept/],['Heilmittel / Physiotherapie',/physiotherapie|krankengymnastik|heilmittel/],['Krankenhaus',/krankenhaus|klinik|stationär/],['Facharzt',/facharzt|fachärzt|praxis für/],['Hausarzt',/hausarzt|allgemeinmedizin/]];
+ const hit=cats.find(x=>x[1].test(t));if(hit)result.category=hit[0];
+ return result;
+}
+async function runInvoiceOCR(){
+ const status=document.getElementById('ocrStatus'),preview=document.getElementById('ocrPreview'),button=document.getElementById('ocrButton');
+ if(!selectedDocument){alert('Bitte zuerst ein Foto oder Bild auswählen.');return}
+ if(!selectedDocument.type.startsWith('image/')){status.textContent='Die Texterkennung unterstützt in Version 0.8.0 zunächst nur Bilder. Bei PDFs bitte die Werte noch manuell eintragen.';return}
+ button.disabled=true;button.textContent='⏳ Erkennung läuft …';preview.classList.add('hidden');
+ try{
+  status.textContent='OCR-Engine wird geladen. Beim ersten Mal kann das wegen des deutschen Sprachmodells etwas dauern …';
+  const Tesseract=await loadOcrEngine();
+  const worker=await Tesseract.createWorker('deu',1,{
+   workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+   corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+   langPath:'https://tessdata.projectnaptha.com/4.0.0',
+   cacheMethod:'write',
+   logger:m=>{if(m.status)status.textContent='Texterkennung: '+m.status+(m.progress!=null?' '+Math.round(m.progress*100)+' %':'')}
+  });
+  const {data}=await worker.recognize(selectedDocument);
+  await worker.terminate();
+  const fields=inferInvoiceFields(data.text||'');
+  if(fields.name&&!document.getElementById('bName').value)document.getElementById('bName').value=fields.name;
+  if(fields.amount&&!document.getElementById('bAmount').value)document.getElementById('bAmount').value=fields.amount.toFixed(2);
+  if(fields.date&&!document.getElementById('bDate').value)document.getElementById('bDate').value=fields.date;
+  if(fields.category)document.getElementById('bCat').value=fields.category;
+  preview.textContent='Erkannter Text (zur Kontrolle):\\n'+(data.text||'Kein Text erkannt.').slice(0,2500);
+  preview.classList.remove('hidden');
+  status.textContent='Erkennung abgeschlossen. Erkannte Felder wurden vorausgefüllt, können aber frei korrigiert werden. Bitte Betrag und Datum besonders sorgfältig prüfen.';
+ }catch(e){status.textContent='Texterkennung fehlgeschlagen: '+(e.message||'Unbekannter Fehler')+' Bitte Werte manuell eintragen.'}
+ finally{button.disabled=false;button.textContent='🔎 Erneut erkennen'}
+}
 function selectDocument(file){if(!file)return;if(!file.type.startsWith('image/')&&file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){alert('Bitte ein Bild oder PDF auswählen.');return}if(file.size>20*1024*1024){alert('Dateien über 20 MB werden im Prototyp noch nicht unterstützt.');return}selectedDocument=file;document.getElementById('documentSelection').textContent=`Ausgewählt: ${file.name} · ${(file.size/1024/1024).toFixed(2)} MB`;document.getElementById('removeSelectedDocument').classList.remove('hidden')}
 function clearSelectedDocument(){selectedDocument=null;document.getElementById('photoPicker').value='';document.getElementById('pdfPicker').value='';document.getElementById('documentSelection').textContent='Noch kein Dokument ausgewählt.';document.getElementById('removeSelectedDocument').classList.add('hidden')}
 async function openCamera(){
@@ -412,7 +483,7 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='0.7.0';
+const APP_VERSION='0.8.0';
 let swRegistration=null, updateReloading=false;
 function showUpdateNotice(show){document.getElementById('updateNotice').classList.toggle('hidden',!show)}
 function watchWaitingWorker(){if(!swRegistration)return;showUpdateNotice(!!swRegistration.waiting);swRegistration.addEventListener('updatefound',()=>{const worker=swRegistration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice(true)})})}
