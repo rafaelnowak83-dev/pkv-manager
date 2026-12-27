@@ -25,7 +25,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.7.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.8.2</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -104,7 +104,7 @@
  <div class="muted" id="biometricState">Noch nicht eingerichtet.</div>
  <button class="primary" style="width:100%;margin-top:9px" id="enableBiometricButton" onclick="enableBiometricUnlock()">Face ID zum Entsperren aktivieren</button>
  <button class="secondary hidden" style="width:100%;margin-top:9px" id="disableBiometricButton" onclick="disableBiometricUnlock()">Face ID deaktivieren</button></div></div>
- <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b>0.6.1</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">0.8.2</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
  <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die automatische Offline-Texterkennung ist noch nicht enthalten.</div>
 </section>
 </main>
@@ -408,10 +408,10 @@ function inferInvoiceFields(text){
 async function runInvoiceOCR(){
  const status=document.getElementById('ocrStatus'),preview=document.getElementById('ocrPreview'),button=document.getElementById('ocrButton');
  if(!selectedDocument){alert('Bitte zuerst ein Foto oder Bild auswählen.');return}
- if(!selectedDocument.type.startsWith('image/')){status.textContent='Die Texterkennung unterstützt in Version 0.8.0 zunächst nur Bilder. Bei PDFs bitte die Werte noch manuell eintragen.';return}
+ if(!selectedDocument.type.startsWith('image/')){status.textContent='Die Texterkennung unterstützt in Version 0.8.2 zunächst nur Bilder. Bei PDFs bitte die Werte noch manuell eintragen.';return}
  button.disabled=true;button.textContent='⏳ Erkennung läuft …';preview.classList.add('hidden');
  try{
-  status.textContent='OCR-Engine wird geladen. Beim ersten Mal kann das wegen des deutschen Sprachmodells etwas dauern …';
+  status.textContent='OCR-Engine wird geladen. Dafür ist eine Internetverbindung erforderlich …';
   const Tesseract=await loadOcrEngine();
   const worker=await Tesseract.createWorker('deu',1,{
    workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
@@ -483,11 +483,50 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='0.8.0';
+const APP_VERSION='0.8.2';
+document.getElementById('appVersion').textContent='Version '+APP_VERSION;
+const installedVersionEl=document.getElementById('installedVersion');if(installedVersionEl)installedVersionEl.textContent=APP_VERSION;
 let swRegistration=null, updateReloading=false;
 function showUpdateNotice(show){document.getElementById('updateNotice').classList.toggle('hidden',!show)}
-function watchWaitingWorker(){if(!swRegistration)return;showUpdateNotice(!!swRegistration.waiting);swRegistration.addEventListener('updatefound',()=>{const worker=swRegistration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice(true)})})}
-async function checkForAppUpdate(showMessage=false){if(!('serviceWorker'in navigator)||!swRegistration){if(showMessage)alert('Update-Prüfung ist derzeit nicht verfügbar.');return}try{await swRegistration.update();watchWaitingWorker();if(showMessage&&!swRegistration.waiting)alert('Du verwendest bereits die aktuelle Version ('+APP_VERSION+').')}catch(e){if(showMessage)alert('Update-Prüfung fehlgeschlagen. Bitte Internetverbindung prüfen.')}}
+let updateCheckRunning=false;
+function watchWaitingWorker(){
+ if(!swRegistration)return;
+ showUpdateNotice(!!swRegistration.waiting);
+ if(swRegistration.__watching)return;
+ swRegistration.__watching=true;
+ swRegistration.addEventListener('updatefound',()=>{
+  const worker=swRegistration.installing;
+  if(!worker)return;
+  worker.addEventListener('statechange',()=>{
+   if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice(true);
+  });
+ });
+}
+async function checkForAppUpdate(showMessage=false){
+ if(!('serviceWorker'in navigator)||!swRegistration){
+  if(showMessage)alert('Update-Prüfung ist derzeit nicht verfügbar.');
+  return;
+ }
+ if(updateCheckRunning)return;
+ updateCheckRunning=true;
+ try{
+  // Prüft zusätzlich die aktuelle sw.js ohne Browser-/HTTP-Cache.
+  try{
+   await fetch('./sw.js?update-check='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+  }catch(_){}
+  await swRegistration.update();
+  watchWaitingWorker();
+  const candidate=swRegistration.waiting||swRegistration.installing;
+  if(candidate){
+   if(showMessage&&!swRegistration.waiting)alert('Ein Update wurde gefunden und wird gerade vorbereitet. Bitte kurz warten.');
+   else if(showMessage&&swRegistration.waiting)alert('Ein Update ist verfügbar. Du kannst es jetzt installieren.');
+  }else if(showMessage){
+   alert('Du verwendest bereits die aktuelle Version ('+APP_VERSION+').');
+  }
+ }catch(e){
+  if(showMessage)alert('Update-Prüfung fehlgeschlagen. Bitte Internetverbindung prüfen und erneut versuchen.');
+ }finally{updateCheckRunning=false}
+}
 function applyAppUpdate(){if(swRegistration?.waiting)swRegistration.waiting.postMessage({type:'SKIP_WAITING'});else checkForAppUpdate(true)}
 if('serviceWorker'in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(updateReloading)return;updateReloading=true;location.reload()});
