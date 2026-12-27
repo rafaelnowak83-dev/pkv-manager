@@ -1,5 +1,11 @@
-const CACHE='pkv-manager-v08-2-0';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='pkv-manager-v09-0-0';
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png',
+ './ocr/tesseract.min.js','./ocr/worker.min.js',
+ './ocr/core/tesseract-core.js','./ocr/core/tesseract-core.wasm.js','./ocr/core/tesseract-core.wasm',
+ './ocr/core/tesseract-core-lstm.js','./ocr/core/tesseract-core-lstm.wasm.js','./ocr/core/tesseract-core-lstm.wasm',
+ './ocr/core/tesseract-core-simd.js','./ocr/core/tesseract-core-simd.wasm.js','./ocr/core/tesseract-core-simd.wasm',
+ './ocr/core/tesseract-core-simd-lstm.js','./ocr/core/tesseract-core-simd-lstm.wasm.js','./ocr/core/tesseract-core-simd-lstm.wasm',
+ './ocr/lang/deu.traineddata'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
 });
