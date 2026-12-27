@@ -1,4 +1,4 @@
-const CACHE='pkv-manager-v08-0-0';
+const CACHE='pkv-manager-v08-2-0';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
