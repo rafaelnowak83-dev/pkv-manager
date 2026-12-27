@@ -25,7 +25,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.6.2</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 0.7.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -53,6 +53,19 @@
   <div class="two"><div><label>Rechnungsbetrag (€)</label><input id="bAmount" type="number" min="0" step=".01" placeholder="0,00"></div><div><label>Erstattung (%)</label><input id="bRate" type="number" min="0" max="100" step="1" value="100"></div></div>
   <div class="two"><div><label>Behandlungsdatum</label><input id="bDate" type="date"></div><div><label>Status</label><select id="bStatus"><option>Offen</option><option>Eingereicht</option><option>Teilweise erstattet</option><option>Erstattet</option><option>Abgelehnt</option><option>Selbst bezahlt</option></select></div></div>
   <label>Leistungskategorie</label><select id="bCat"></select>
+  <div class="card" style="background:#f7fafc;margin:12px 0;padding:12px">
+   <h2 style="margin-bottom:5px">Originalrechnung anhängen</h2>
+   <p class="muted" style="margin:0 0 8px">Foto aufnehmen, vorhandenes Bild oder PDF auswählen. Das Original wird lokal verschlüsselt gespeichert.</p>
+   <div class="two">
+    <button class="secondary" type="button" onclick="openCamera()">📷 Foto aufnehmen</button>
+    <button class="secondary" type="button" onclick="document.getElementById('photoPicker').click()">🖼️ Foto auswählen</button>
+   </div>
+   <button class="secondary" type="button" style="width:100%;margin-top:8px" onclick="document.getElementById('pdfPicker').click()">📄 PDF auswählen</button>
+   <input id="photoPicker" class="hidden" type="file" accept="image/*" onchange="selectDocument(this.files[0])">
+   <input id="pdfPicker" class="hidden" type="file" accept="application/pdf,.pdf" onchange="selectDocument(this.files[0])">
+   <div id="documentSelection" class="muted" style="margin-top:8px">Noch kein Dokument ausgewählt.</div><p class="muted" style="margin:7px 0 0">Hinweis: Kamera, Bild- und PDF-Archivierung sind in 0.7.0 enthalten. Die automatische Offline-Texterkennung wird im nächsten Entwicklungsschritt ergänzt; bis dahin bitte Betrag und Datum manuell prüfen/eintragen.</p>
+   <button id="removeSelectedDocument" class="small-action hidden" type="button" onclick="clearSelectedDocument()">Auswahl entfernen</button>
+  </div>
   <button class="primary" id="billSaveBtn" onclick="saveBill()">Rechnung speichern</button>
   <button class="secondary hidden" id="billCancelBtn" style="width:100%;margin-top:8px" onclick="cancelEdit()">Bearbeitung abbrechen</button>
  </div>
@@ -88,9 +101,16 @@
  <button class="primary" style="width:100%;margin-top:9px" id="enableBiometricButton" onclick="enableBiometricUnlock()">Face ID zum Entsperren aktivieren</button>
  <button class="secondary hidden" style="width:100%;margin-top:9px" id="disableBiometricButton" onclick="disableBiometricUnlock()">Face ID deaktivieren</button></div></div>
  <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b>0.6.1</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
- <div class="notice">Wichtiger Stand: Die App-Shell kann offline bereitgestellt werden. Daten werden in dieser Entwicklungsfassung noch nicht verschlüsselt gespeichert. Vor Verwendung mit echten Versicherungsdaten müssen Verschlüsselung, automatische Sicherung und Wiederherstellung fertiggestellt und getestet sein.</div>
+ <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die automatische Offline-Texterkennung ist noch nicht enthalten.</div>
 </section>
 </main>
+<div id="cameraModal" class="hidden" style="position:fixed;inset:0;z-index:10001;background:#071522;color:white;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:12px">
+ <div class="row"><b>Rechnung fotografieren</b><button class="secondary" onclick="closeCamera()">Schließen</button></div>
+ <video id="cameraVideo" autoplay playsinline muted style="width:100%;max-height:65vh;object-fit:contain;background:#000;border-radius:14px"></video>
+ <div class="row"><span id="torchStatus" class="muted" style="color:#dbe7ef">Kameralicht wird geprüft …</span><button id="torchButton" class="secondary" onclick="toggleTorch()">Licht ausschalten</button></div>
+ <button class="primary" style="margin-top:auto" onclick="captureCameraPhoto()">Foto aufnehmen</button>
+ <p class="muted" style="color:#dbe7ef">Das Licht wird automatisch eingeschaltet, wenn iOS und die Kamera es unterstützen.</p>
+</div>
 <nav class="nav"><button class="active" data-page="home" onclick="page('home')"><span>⌂</span>Übersicht</button><button data-page="bills" onclick="page('bills')"><span>▤</span>Rechnungen</button><button data-page="config" onclick="page('config')"><span>⚙</span>Tarife</button><button data-page="data" onclick="page('data')"><span>⇧</span>Daten</button></nav>
 <script>
 const KEY='pkv-manager-v02';
@@ -99,7 +119,7 @@ const defaults=()=>({people:[
  {name:'Ich',insurer:'HanseMerkur',tariff:'Neuer Tarif',from:'',to:'',deductible:0,breMode:'fixed',breFixed:0,breCurrent:0,breYears:0,breTierMap:'',breTrigger:'unknown',rates:Object.fromEntries(categories.map(c=>[c,100])),bills:[],history:[]},
  {name:'Sohn',insurer:'',tariff:'',from:'',to:'',deductible:0,breMode:'fixed',breFixed:0,breCurrent:0,breYears:0,breTierMap:'',breTrigger:'unknown',rates:Object.fromEntries(categories.map(c=>[c,100])),bills:[],history:[]}
 ]});
-let db=defaults(),active=0,editingIndex=null;
+let db=defaults(),active=0,editingIndex=null,selectedDocument=null,cameraStream=null,torchOn=false,torchSupported=false;
 const ENC_KEY='pkv-manager-v05-encrypted';
 const LEGACY_KEY=KEY;
 let cryptoKey=null, lockTimer=null, gateMode='setup', pendingSalt=null;
@@ -327,12 +347,43 @@ function render(){
  const recent=bs.map((b,i)=>({b,i})).slice(-3).reverse();document.getElementById('recent').innerHTML=recent.length?recent.map(v=>billHtml(v.b,v.i)).join(''):'Noch keine Rechnungen.';
  document.getElementById('billList').innerHTML=bs.length?bs.map((b,i)=>({b,i})).reverse().map(v=>billHtml(v.b,v.i)).join(''):'Noch keine Rechnungen.';
 }
-function billHtml(b,i){return `<div class="invoice"><div class="row"><b>${esc(b.name)}</b><b>${eur(b.amount)}</b></div><div class="row muted"><span>${esc(b.category)} · ${esc(b.date||'ohne Datum')}</span><span>${esc(b.status)} · ${b.rate}%</span></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="small-action" onclick="editBill(${i})">Bearbeiten</button><button class="small-action" style="color:#a63d3d" onclick="deleteBill(${i})">Löschen</button></div></div>`}
-function readBillForm(){let amount=Number(document.getElementById('bAmount').value),rate=Number(document.getElementById('bRate').value);if(!(amount>0)||rate<0||rate>100)return null;return {name:document.getElementById('bName').value||'Rechnung',amount,rate,date:document.getElementById('bDate').value,status:document.getElementById('bStatus').value,category:document.getElementById('bCat').value}}
-function saveBill(){let bill=readBillForm();if(!bill)return alert('Bitte Betrag und Erstattungssatz prüfen.');if(editingIndex===null)p().bills.push(bill);else p().bills[editingIndex]=bill;cancelEdit(false);persist();page('bills')}
-function editBill(i){let b=p().bills[i];if(!b)return;editingIndex=i;document.getElementById('bName').value=b.name||'';document.getElementById('bAmount').value=b.amount;document.getElementById('bRate').value=b.rate;document.getElementById('bDate').value=b.date||'';document.getElementById('bStatus').value=b.status||'Offen';document.getElementById('bCat').value=b.category||'Sonstiges';document.getElementById('billSaveBtn').textContent='Änderungen speichern';document.getElementById('billCancelBtn').classList.remove('hidden');document.getElementById('bName').scrollIntoView({behavior:'smooth',block:'center'})}
-function cancelEdit(clear=true){editingIndex=null;if(clear)['bName','bAmount'].forEach(i=>document.getElementById(i).value='');document.getElementById('bRate').value=100;document.getElementById('bDate').value='';document.getElementById('bStatus').value='Offen';document.getElementById('billSaveBtn').textContent='Rechnung speichern';document.getElementById('billCancelBtn').classList.add('hidden')}
-function deleteBill(i){if(!confirm('Diese Rechnung wirklich löschen?'))return;p().bills.splice(i,1);if(editingIndex===i)cancelEdit();persist()}
+function billHtml(b,i){return `<div class="invoice"><div class="row"><b>${esc(b.name)}</b><b>${eur(b.amount)}</b></div><div class="row muted"><span>${esc(b.category)} · ${esc(b.date||'ohne Datum')}</span><span>${esc(b.status)} · ${b.rate}%</span></div><div class="row" style="justify-content:flex-end;margin-top:6px">${b.documentId?`<button class="small-action" onclick="viewDocument('${b.documentId}')">Original öffnen</button>`:''}<button class="small-action" onclick="editBill(${i})">Bearbeiten</button><button class="small-action" style="color:#a63d3d" onclick="deleteBill(${i})">Löschen</button></div></div>`}
+// Originaldokumente werden getrennt von der Datenbank in IndexedDB abgelegt und mit demselben lokalen AES-GCM-Schlüssel verschlüsselt.
+const DOC_DB='pkv-manager-documents-v1',DOC_STORE='documents';
+function openDocumentDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DOC_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DOC_STORE))req.result.createObjectStore(DOC_STORE,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function putEncryptedDocument(id,file){
+ if(!cryptoKey)throw new Error('Datenbank ist gesperrt.');
+ const bytes=new Uint8Array(await file.arrayBuffer()),iv=randomBytes(12),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,bytes);
+ const record={id,name:file.name||'Rechnung',type:file.type||((file.name||'').toLowerCase().endsWith('.pdf')?'application/pdf':'application/octet-stream'),size:file.size,iv:b64(iv),ciphertext:cipher};
+ const database=await openDocumentDB();await new Promise((resolve,reject)=>{const tx=database.transaction(DOC_STORE,'readwrite');tx.objectStore(DOC_STORE).put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});database.close();
+}
+async function getEncryptedDocument(id){const database=await openDocumentDB();const rec=await new Promise((resolve,reject)=>{const tx=database.transaction(DOC_STORE,'readonly'),r=tx.objectStore(DOC_STORE).get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});database.close();if(!rec)return null;const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv)},cryptoKey,rec.ciphertext);return {blob:new Blob([plain],{type:rec.type}),name:rec.name,type:rec.type,size:rec.size}}
+async function deleteEncryptedDocument(id){if(!id)return;const database=await openDocumentDB();await new Promise((resolve,reject)=>{const tx=database.transaction(DOC_STORE,'readwrite');tx.objectStore(DOC_STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});database.close()}
+async function listEncryptedDocuments(){const database=await openDocumentDB();const all=await new Promise((resolve,reject)=>{const tx=database.transaction(DOC_STORE,'readonly'),r=tx.objectStore(DOC_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});database.close();return all}
+async function exportDocumentRecords(){const records=await listEncryptedDocuments(),out=[];for(const r of records){const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(r.iv)},cryptoKey,r.ciphertext);out.push({id:r.id,name:r.name,type:r.type,size:r.size,data:b64(new Uint8Array(plain))})}return out}
+async function importDocumentRecords(records){const prepared=[];for(const r of records||[]){const bytes=unb64(r.data),iv=randomBytes(12),ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,bytes);prepared.push({id:r.id,name:r.name,type:r.type,size:r.size,iv:b64(iv),ciphertext})}const database=await openDocumentDB();await new Promise((resolve,reject)=>{const tx=database.transaction(DOC_STORE,'readwrite'),store=tx.objectStore(DOC_STORE);store.clear();prepared.forEach(r=>store.put(r));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});database.close()}
+function selectDocument(file){if(!file)return;if(!file.type.startsWith('image/')&&file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){alert('Bitte ein Bild oder PDF auswählen.');return}if(file.size>20*1024*1024){alert('Dateien über 20 MB werden im Prototyp noch nicht unterstützt.');return}selectedDocument=file;document.getElementById('documentSelection').textContent=`Ausgewählt: ${file.name} · ${(file.size/1024/1024).toFixed(2)} MB`;document.getElementById('removeSelectedDocument').classList.remove('hidden')}
+function clearSelectedDocument(){selectedDocument=null;document.getElementById('photoPicker').value='';document.getElementById('pdfPicker').value='';document.getElementById('documentSelection').textContent='Noch kein Dokument ausgewählt.';document.getElementById('removeSelectedDocument').classList.add('hidden')}
+async function openCamera(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Live-Kamera wird von diesem Browser nicht unterstützt.');
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  const video=document.getElementById('cameraVideo');video.srcObject=cameraStream;await video.play();
+  const track=cameraStream.getVideoTracks()[0],caps=track.getCapabilities?track.getCapabilities():{};torchSupported=!!caps.torch;torchOn=false;
+  if(torchSupported){try{await track.applyConstraints({advanced:[{torch:true}]});torchOn=true}catch{torchOn=false}}
+  updateTorchUI();document.getElementById('cameraModal').classList.remove('hidden');
+ }catch(e){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}alert((e.message||'Kamera konnte nicht geöffnet werden.')+' Du kannst alternativ „Foto auswählen“ verwenden.')}
+}
+function updateTorchUI(){document.getElementById('torchStatus').textContent=!torchSupported?'Kameralicht wird von diesem Gerät/Browser nicht freigegeben.':torchOn?'Kameralicht eingeschaltet.':'Kameralicht ausgeschaltet.';document.getElementById('torchButton').classList.toggle('hidden',!torchSupported);document.getElementById('torchButton').textContent=torchOn?'Licht ausschalten':'Licht einschalten'}
+async function toggleTorch(){if(!cameraStream||!torchSupported)return;try{torchOn=!torchOn;await cameraStream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]});updateTorchUI()}catch{torchOn=false;updateTorchUI();alert('Das Kameralicht kann von iOS gerade nicht umgeschaltet werden.')}}
+function closeCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}document.getElementById('cameraModal').classList.add('hidden')}
+function captureCameraPhoto(){const video=document.getElementById('cameraVideo');if(!video.videoWidth)return alert('Kamerabild ist noch nicht verfügbar.');const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);canvas.toBlob(blob=>{if(blob){const file=new File([blob],`rechnung-${new Date().toISOString().slice(0,10)}.jpg`,{type:'image/jpeg'});selectDocument(file);closeCamera()}},'image/jpeg',0.92)}
+async function viewDocument(id){const w=window.open('about:blank','_blank');try{const doc=await getEncryptedDocument(id);if(!doc){if(w)w.close();return alert('Originaldokument nicht gefunden.')}const url=URL.createObjectURL(doc.blob);if(w)w.location.href=url;else{const a=document.createElement('a');a.href=url;a.download=doc.name;a.click()}setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){if(w)w.close();alert('Dokument konnte nicht entschlüsselt werden.')}}
+function readBillForm(){let amount=Number(document.getElementById('bAmount').value),rate=Number(document.getElementById('bRate').value);if(!(amount>0)||rate<0||rate>100)return null;return {name:document.getElementById('bName').value||'Rechnung',amount,rate,date:document.getElementById('bDate').value,status:document.getElementById('bStatus').value,category:document.getElementById('bCat').value,documentId:editingIndex!==null?p().bills[editingIndex]?.documentId||null:null}}
+async function saveBill(){let bill=readBillForm();if(!bill)return alert('Bitte Betrag und Erstattungssatz prüfen.');try{if(selectedDocument){const id=bill.documentId||('doc-'+crypto.randomUUID());await putEncryptedDocument(id,selectedDocument);bill.documentId=id}if(editingIndex===null)p().bills.push(bill);else p().bills[editingIndex]=bill;cancelEdit();await persist();page('bills')}catch(e){alert('Rechnung/Dokument konnte nicht gespeichert werden: '+(e.message||'Unbekannter Fehler'))}}
+function editBill(i){let b=p().bills[i];if(!b)return;editingIndex=i;document.getElementById('bName').value=b.name||'';document.getElementById('bAmount').value=b.amount;document.getElementById('bRate').value=b.rate;document.getElementById('bDate').value=b.date||'';document.getElementById('bStatus').value=b.status||'Offen';document.getElementById('bCat').value=b.category||'Sonstiges';clearSelectedDocument();document.getElementById('documentSelection').textContent=b.documentId?'Bereits ein Originaldokument verknüpft. Beim Speichern bleibt es erhalten.':'Noch kein Dokument ausgewählt.';document.getElementById('billSaveBtn').textContent='Änderungen speichern';document.getElementById('billCancelBtn').classList.remove('hidden');document.getElementById('bName').scrollIntoView({behavior:'smooth',block:'center'})}
+function cancelEdit(clear=true){editingIndex=null;if(clear)['bName','bAmount'].forEach(i=>document.getElementById(i).value='');clearSelectedDocument();document.getElementById('bRate').value=100;document.getElementById('bDate').value='';document.getElementById('bStatus').value='Offen';document.getElementById('billSaveBtn').textContent='Rechnung speichern';document.getElementById('billCancelBtn').classList.add('hidden')}
+async function deleteBill(i){if(!confirm('Diese Rechnung wirklich löschen?'))return;const old=p().bills.splice(i,1)[0];if(editingIndex===i)cancelEdit();if(old?.documentId)await deleteEncryptedDocument(old.documentId);persist()}
 function fillConfig(){let x=p();[['pName','name'],['pInsurer','insurer'],['pTariff','tariff'],['pFrom','from'],['pTo','to'],['pDed','deductible'],['breMode','breMode'],['breFixed','breFixed'],['breCurrent','breCurrent'],['breYears','breYears'],['breTierMap','breTierMap'],['breTrigger','breTrigger']].forEach(([id,k])=>document.getElementById(id).value=x[k]??'');breModeChanged();document.getElementById('rateFields').innerHTML=categories.map(c=>`<div class="row" style="margin:8px 0"><label style="margin:0;flex:1">${esc(c)}</label><div style="width:95px"><input data-rate="${esc(c)}" type="number" min="0" max="100" value="${Number(x.rates?.[c]??100)}"></div><span class="muted">%</span></div>`).join('');document.getElementById('history').innerHTML=x.history?.length?x.history.map(h=>`<div class="invoice"><b>${esc(h.tariff)}</b><div class="muted">${esc(h.from||'ohne Start')} bis ${esc(h.to||'offen')} · ${esc(h.insurer)}</div></div>`).join(''):'<span class="muted">Noch keine Tarifwechsel dokumentiert.</span>'}
 function breModeChanged(){let m=document.getElementById('breMode').value;document.getElementById('fixedWrap').classList.toggle('hidden',m==='tiered');document.getElementById('tierWrap').classList.toggle('hidden',m==='fixed')}
 function saveProfile(){let x=p(),old={insurer:x.insurer,tariff:x.tariff,from:x.from,to:x.to};let vals={name:'pName',insurer:'pInsurer',tariff:'pTariff',from:'pFrom',to:'pTo',deductible:'pDed'};Object.entries(vals).forEach(([k,id])=>x[k]=['deductible'].includes(k)?Number(document.getElementById(id).value||0):document.getElementById(id).value);if(old.tariff&&old.tariff!==x.tariff)x.history.push(old);persist();alert('Versicherten- und Tarifdaten gespeichert.')}
@@ -341,7 +392,7 @@ function saveRates(){p().rates={};document.querySelectorAll('[data-rate]').forEa
 async function backup(){
  if(!cryptoKey)return alert('Bitte zuerst entsperren.');
  try{
-  const bundle=await encryptPayload(db),a=document.createElement('a');
+  const payload={...db,documents:await exportDocumentRecords()};const bundle=await encryptPayload(payload),a=document.createElement('a');
   const u=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'}));
   a.href=u;a.download='pkv-manager-verschluesselt-backup.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(u),1000);
@@ -353,14 +404,15 @@ async function restore(){
  try{
   const bundle=JSON.parse(await f.text()),opened=await decryptPayload(bundle,password);
   if(!confirm('Das aktuelle Datenprofil wird durch das Backup ersetzt. Fortfahren?'))return;
-  db=opened.value;cryptoKey=opened.key;pendingSalt=opened.salt;
+  db={people:opened.value.people};cryptoKey=opened.key;pendingSalt=opened.salt;
+  await importDocumentRecords(opened.value.documents||[]);
   localStorage.removeItem(BIOMETRIC_KEY);
   const local=await encryptPayload(db);localStorage.setItem(ENC_KEY,JSON.stringify(local));
   render();scheduleLock();alert('Backup erfolgreich entschlüsselt und lokal gespeichert.');
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='0.6.2';
+const APP_VERSION='0.7.0';
 let swRegistration=null, updateReloading=false;
 function showUpdateNotice(show){document.getElementById('updateNotice').classList.toggle('hidden',!show)}
 function watchWaitingWorker(){if(!swRegistration)return;showUpdateNotice(!!swRegistration.waiting);swRegistration.addEventListener('updatefound',()=>{const worker=swRegistration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice(true)})})}
