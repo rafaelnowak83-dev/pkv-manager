@@ -1,4 +1,4 @@
-const CACHE='pkv-manager-v09-2-0';
+const CACHE='pkv-manager-v10-0-0';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./ocr-assets.tar.gz'];
 async function installOcrArchive(cache){
  const url=new URL('./ocr-assets.tar.gz',self.registration.scope).href;
@@ -20,9 +20,9 @@ async function installOcrArchive(cache){
   const size=parseInt(sizeText||'0',8)||0;
   const type=header[156];
   const dataStart=offset+512, dataEnd=dataStart+size;
-  if((type===0||type===48)&&name.startsWith('ocr/')){
+  if((type===0||type===48)&&(name.startsWith('ocr/')||name.startsWith('pdfjs/'))){
    const body=bytes.slice(dataStart,dataEnd);
-   const mime=name.endsWith('.js')?'text/javascript':name.endsWith('.wasm')?'application/wasm':'application/octet-stream';
+   const mime=(name.endsWith('.js')||name.endsWith('.mjs'))?'text/javascript':name.endsWith('.wasm')?'application/wasm':'application/octet-stream';
    const fileUrl=new URL('./'+name,self.registration.scope).href;
    await cache.put(fileUrl,new Response(body,{headers:{'Content-Type':mime,'Cache-Control':'public, max-age=31536000'}}));
    files++;
