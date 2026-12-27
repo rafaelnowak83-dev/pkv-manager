@@ -25,7 +25,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 1.0.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 1.0.1</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -104,7 +104,7 @@
  <div class="muted" id="biometricState">Noch nicht eingerichtet.</div>
  <button class="primary" style="width:100%;margin-top:9px" id="enableBiometricButton" onclick="enableBiometricUnlock()">Face ID zum Entsperren aktivieren</button>
  <button class="secondary hidden" style="width:100%;margin-top:9px" id="disableBiometricButton" onclick="disableBiometricUnlock()">Face ID deaktivieren</button></div></div>
- <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">1.0.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">1.0.1</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
  <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die Offline-Texterkennung für Bilder ist enthalten; PDF-OCR folgt später.</div>
 </section>
 </main>
@@ -439,14 +439,22 @@ async function extractPdfText(file,status){
     recognizedPages++;
    }else{
     if(!worker)worker=await createLocalOcrWorker(status);
-    const viewport=page.getViewport({scale:1.6});
+    const viewport=page.getViewport({scale:2.2});
     const canvas=document.createElement('canvas');
-    const ctx=canvas.getContext('2d',{willReadFrequently:true});
     canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx||canvas.width<10||canvas.height<10)throw new Error('PDF-Seite '+pageNo+' konnte nicht als Bild vorbereitet werden.');
     await page.render({canvasContext:ctx,viewport}).promise;
     status.textContent='OCR auf PDF-Seite '+pageNo+' von '+pdf.numPages+' …';
-    const result=await worker.recognize(canvas);
-    combined.push('--- Seite '+pageNo+' (Bild-OCR) ---\n'+(result.data.text||''));
+    // iOS Safari/Tesseract verarbeitet einen PNG-Blob zuverlässiger als ein direkt übergebenes Canvas.
+    const imageBlob=await new Promise((resolve,reject)=>{
+     canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PDF-Seite '+pageNo+' konnte nicht in ein Bild umgewandelt werden.')),'image/png');
+    });
+    if(!imageBlob.size)throw new Error('Das gerenderte Bild von PDF-Seite '+pageNo+' ist leer.');
+    const result=await worker.recognize(imageBlob);
+    const pageText=(result.data.text||'').trim();
+    if(!pageText)throw new Error('Auf PDF-Seite '+pageNo+' wurde kein Text erkannt. Die Seite wurde gerendert, aber die OCR lieferte ein leeres Ergebnis.');
+    combined.push('--- Seite '+pageNo+' (Bild-OCR) ---\n'+pageText);
     recognizedPages++;
     canvas.width=0;canvas.height=0;
    }
@@ -536,7 +544,7 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.0.1';
 document.getElementById('appVersion').textContent='Version '+APP_VERSION;
 const installedVersionEl=document.getElementById('installedVersion');if(installedVersionEl)installedVersionEl.textContent=APP_VERSION;
 let swRegistration=null, updateReloading=false;
