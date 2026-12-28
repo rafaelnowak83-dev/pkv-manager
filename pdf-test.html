@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF.js – Direktbild-Test</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF.js – Bildobjekt nach Renderstart</title>
 <style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:18px;background:#f2f6f9;color:#172b3d}main{max-width:760px;margin:auto;background:#fff;border:1px solid #d8e2eb;border-radius:18px;padding:18px}h1{font-size:23px;margin:0 0 8px}p{line-height:1.45;color:#52677b}input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #cbd8e3;margin:8px 0}button{background:#e8f0f5;font-weight:700;color:#17364e}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f7fa;padding:12px;border-radius:10px;font-size:13px}canvas{display:block;width:100%;height:auto;border:1px solid #cbd8e3;border-radius:8px;margin-top:12px}
 </style></head><body><main>
-<h1>PDF.js – Direktbild-Test</h1>
-<p>Dieser Test versucht, das Bildobjekt direkt aus PDF.js auszulesen, statt die ganze PDF-Seite zu rendern. Die PDF bleibt lokal auf dem iPhone.</p>
-<input id="file" type="file" accept="application/pdf,.pdf"><button id="run">Bildobjekt direkt auslesen</button><pre id="status">Bitte dieselbe PDF auswählen.</pre><canvas id="canvas"></canvas>
+<h1>PDF.js – Bildobjekt nach Renderstart</h1>
+<p>Der Seiten-Renderer wird zuerst gestartet. Anschließend prüfen wir, ob PDF.js das Bildobjekt bereitstellt. Die PDF bleibt lokal auf dem iPhone.</p>
+<input id="file" type="file" accept="application/pdf,.pdf"><button id="run">Rendern und Bildobjekt prüfen</button><pre id="status">Bitte dieselbe PDF auswählen.</pre><canvas id="canvas"></canvas>
 </main><script type="module">
 const status=document.getElementById('status'),input=document.getElementById('file'),canvas=document.getElementById('canvas');
 document.getElementById('run').addEventListener('click',async()=>{
@@ -15,34 +15,39 @@ document.getElementById('run').addEventListener('click',async()=>{
   const version='6.5.438',base='https://cdn.jsdelivr.net/npm/pdfjs-dist@'+version+'/';
   const pdfjs=await import(base+'build/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=base+'build/pdf.worker.min.mjs';
   const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),stopAtErrors:false}).promise;
-  const page=await pdf.getPage(1),op=await page.getOperatorList();
-  const idx=op.fnArray.findIndex(fn=>fn===pdfjs.OPS.paintImageXObject);
-  if(idx<0)throw Error('Kein paintImageXObject gefunden.');
-  const args=op.argsArray[idx],id=args[0];
-  status.textContent='Bildobjekt '+id+' wird aus PDF.js angefordert …';
-  const image=await new Promise((resolve,reject)=>{
-   let done=false;const finish=v=>{if(!done&&v){done=true;resolve(v);}};
-   try{const immediate=page.objs.get(id,finish);if(immediate)finish(immediate);}catch(e){reject(e);}
-   setTimeout(()=>{if(!done)reject(new Error('PDF.js hat das Bildobjekt nach 10 Sekunden nicht bereitgestellt.'));},10000);
-  });
-  const describe=v=>{
-   const out={type:Object.prototype.toString.call(v),constructor:v?.constructor?.name||null,width:v?.width||v?.naturalWidth||null,height:v?.height||v?.naturalHeight||null,kind:v?.kind??null, dataLength:v?.data?.length??v?.data?.byteLength??null,bitmap:v instanceof ImageBitmap};
-   return out;
-  };
-  const info=describe(image);
+  const page=await pdf.getPage(1),viewport=page.getViewport({scale:1.2});
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  if(image instanceof ImageBitmap || image instanceof HTMLImageElement || image instanceof HTMLCanvasElement){
-   canvas.width=image.width||image.naturalWidth;canvas.height=image.height||image.naturalHeight;ctx.drawImage(image,0,0);
-  }else if(image?.data && image.width && image.height){
-   canvas.width=image.width;canvas.height=image.height;
-   const data=image.data instanceof Uint8ClampedArray?image.data:new Uint8ClampedArray(image.data);
-   const channels=data.length/(image.width*image.height);
-   if(channels===4)ctx.putImageData(new ImageData(data,image.width,image.height),0,0);
-   else if(channels===1){const rgba=new Uint8ClampedArray(image.width*image.height*4);for(let i=0;i<image.width*image.height;i++){const v=data[i];rgba[i*4]=rgba[i*4+1]=rgba[i*4+2]=v;rgba[i*4+3]=255;}ctx.putImageData(new ImageData(rgba,image.width,image.height),0,0);}
+  const task=page.render({canvasContext:ctx,viewport,background:'#ffffff'});
+  status.textContent='Seiten-Renderer gestartet. Bildobjekt wird verarbeitet …';
+  let renderError=null;
+  try{await task.promise;}catch(e){renderError=e?.message||String(e);}
+  const op=await page.getOperatorList();
+  const idx=op.fnArray.findIndex(fn=>fn===pdfjs.OPS.paintImageXObject||fn===pdfjs.OPS.paintJpegXObject||fn===pdfjs.OPS.paintInlineImageXObject);
+  let objectInfo='Kein Bildoperator gefunden.';
+  if(idx>=0){
+   const id=op.argsArray[idx]?.[0];
+   const image=await new Promise(resolve=>{
+    let finished=false;const done=v=>{if(!finished&&v){finished=true;resolve(v);}};
+    try{const immediate=page.objs.get(id,done);if(immediate)done(immediate);}catch(e){}
+    setTimeout(()=>{if(!finished){finished=true;resolve(null);}},5000);
+   });
+   if(image){
+    objectInfo='Bildobjekt '+id+' wurde bereitgestellt.\nTyp: '+(image?.constructor?.name||typeof image)+'\nBreite: '+(image.width||image.naturalWidth||'unbekannt')+'\nHöhe: '+(image.height||image.naturalHeight||'unbekannt')+'\nDatenlänge: '+(image.data?.length??image.data?.byteLength??'nicht direkt verfügbar');
+    try{
+     if(image instanceof ImageBitmap||image instanceof HTMLImageElement||image instanceof HTMLCanvasElement){canvas.width=image.width||image.naturalWidth;canvas.height=image.height||image.naturalHeight;ctx.drawImage(image,0,0);}
+     else if(image.data&&image.width&&image.height){
+      canvas.width=image.width;canvas.height=image.height;
+      const d=image.data instanceof Uint8ClampedArray?image.data:new Uint8ClampedArray(image.data);
+      if(d.length===image.width*image.height*4)ctx.putImageData(new ImageData(d,image.width,image.height),0,0);
+      else objectInfo+='\nRohdatenformat mit '+(d.length/(image.width*image.height))+' Kanal/Kanälen; keine direkte Canvas-Konvertierung vorgenommen.';
+     }
+    }catch(e){objectInfo+='\nCanvas-Ausgabe: '+(e?.message||String(e));}
+   }else objectInfo='Bildobjekt '+id+' wurde auch nach abgeschlossenem Rendern nicht über page.objs bereitgestellt.';
   }
-  let pixel='nicht als Canvas-Bild darstellbar';
-  if(canvas.width>1){const d=ctx.getImageData(0,0,Math.min(64,canvas.width),Math.min(64,canvas.height)).data;let min=255,max=0,dark=0;for(let i=0;i<d.length;i+=4){const v=Math.round((d[i]+d[i+1]+d[i+2])/3);min=Math.min(min,v);max=Math.max(max,v);if(v<128)dark++;}pixel='Helligkeit '+min+'–'+max+', dunkle Pixel '+dark;}
-  status.textContent='Bildobjekt: '+id+'\nPDF-Argumente: '+JSON.stringify(args)+'\nObjektinformationen: '+JSON.stringify(info,null,2)+'\nDirekte Darstellung: '+pixel+'\nWenn die Vorschau sichtbar ist, hat PDF.js das Bildobjekt erfolgreich geliefert.';
+  const pixels=ctx.getImageData(0,0,Math.min(canvas.width,128),Math.min(canvas.height,128)).data;
+  let min=255,max=0,dark=0;for(let i=0;i<pixels.length;i+=4){const v=Math.round((pixels[i]+pixels[i+1]+pixels[i+2])/3);min=Math.min(min,v);max=Math.max(max,v);if(v<128)dark++;}
+  status.textContent='PDF.js '+version+' | Seiten: '+pdf.numPages+'\nRenderer: '+(renderError?'Fehler: '+renderError:'abgeschlossen')+'\nCanvas: '+canvas.width+' × '+canvas.height+'\nCanvas-Pixelprobe: Helligkeit '+min+'–'+max+', dunkle Pixel '+dark+'\n'+objectInfo+'\nHinweis: Die Pixelprobe prüft nur den linken oberen Bereich des gerenderten Canvas.';
  }catch(e){status.textContent='FEHLER: '+(e?.message||String(e))+'\n'+(e?.stack||'');}
 });
 </script></main></body></html>
