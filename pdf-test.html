@@ -11,14 +11,14 @@ main{max-width:760px;margin:auto;background:white;border:1px solid #d8e2eb;borde
 h1{font-size:23px;margin:0 0 8px}p{line-height:1.45;color:#52677b}
 input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #cbd8e3;margin:8px 0}
 button{background:#e8f0f5;font-weight:700;color:#17364e}
-#status{white-space:pre-wrap;background:#f3f7fa;padding:12px;border-radius:10px;font-size:14px}
+#status{white-space:pre-wrap;background:#f3f7fa;padding:12px;border-radius:10px;font-size:14px;overflow-wrap:anywhere}
 canvas{display:block;width:100%;height:auto;border:1px solid #cbd8e3;border-radius:8px;background:white;margin-top:12px}
 #text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#f8fafc;padding:12px;border-radius:10px}
 </style>
 </head>
 <body><main>
 <h1>PDF.js – isolierter Render-Test</h1>
-<p>Diese Testseite verändert keine Rechnungsdaten. Die ausgewählte PDF bleibt auf dem iPhone und wird nur lokal verarbeitet.</p>
+<p>Diese Testseite verändert keine Rechnungsdaten. Die ausgewählte PDF bleibt auf dem iPhone und wird nur lokal verarbeitet. Für diesen Test wird PDF.js einmalig über ein CDN geladen; die PDF selbst wird nicht hochgeladen.</p>
 <input id="file" type="file" accept="application/pdf,.pdf">
 <button id="run">PDF lokal rendern</button>
 <div id="status">Bitte eine PDF auswählen.</div>
@@ -34,12 +34,14 @@ const textBox=document.getElementById('text');
 document.getElementById('run').addEventListener('click',async()=>{
  const file=fileInput.files&&fileInput.files[0];
  if(!file){status.textContent='Bitte zuerst eine PDF auswählen.';return;}
- status.textContent='PDF.js wird geladen …';textBox.textContent='';canvas.width=1;canvas.height=1;
+ status.textContent='PDF.js wird aus dem CDN geladen …';textBox.textContent='';canvas.width=1;canvas.height=1;
  try{
-  const pdfjs=await import(new URL('./pdfjs/build/pdf.min.mjs',location.href).href);
-  pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/build/pdf.worker.min.mjs',location.href).href;
+  const version='6.5.438';
+  const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@'+version+'/';
+  const pdfjs=await import(base+'build/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc=base+'build/pdf.worker.min.mjs';
   const data=new Uint8Array(await file.arrayBuffer());
-  const pdf=await pdfjs.getDocument({data,cMapUrl:new URL('./pdfjs/cmaps/',location.href).href,cMapPacked:true,standardFontDataUrl:new URL('./pdfjs/standard_fonts/',location.href).href}).promise;
+  const pdf=await pdfjs.getDocument({data}).promise;
   status.textContent='PDF geladen: '+pdf.numPages+' Seite(n). Rendere Seite 1 …';
   const page=await pdf.getPage(1);
   const viewport=page.getViewport({scale:2});
@@ -53,7 +55,7 @@ document.getElementById('run').addEventListener('click',async()=>{
   const content=await page.getTextContent();
   const extracted=content.items.map(x=>x.str||'').join(' ').trim();
   textBox.textContent=extracted||'(Kein eingebetteter Text – bei einem Scan normal.)';
-  status.textContent='ERFOLG: PDF.js hat gerendert.\nSeiten: '+pdf.numPages+'\nCanvas: '+canvas.width+' × '+canvas.height+' px\nPNG: '+image.size+' Bytes\nHelligkeitsbereich (erste 64×64 px): '+min+'–'+max+'\nEingebetteter Text: '+extracted.length+' Zeichen.\nBitte prüfen, ob die Rechnung unten sichtbar ist.';
+  status.textContent='ERFOLG: PDF.js hat gerendert.\nPDF.js-Version: '+version+'\nSeiten: '+pdf.numPages+'\nCanvas: '+canvas.width+' × '+canvas.height+' px\nPNG: '+image.size+' Bytes\nHelligkeitsbereich (erste 64×64 px): '+min+'–'+max+'\nEingebetteter Text: '+extracted.length+' Zeichen.\nBitte prüfen, ob die Rechnung unten sichtbar ist.';
  }catch(e){status.textContent='FEHLER: '+(e&&e.message?e.message:String(e))+'\n'+(e&&e.stack?e.stack:'');}
 });
 </script>
