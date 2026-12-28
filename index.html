@@ -25,7 +25,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 1.0.5</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 1.1.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -55,19 +55,18 @@
   <label>Leistungskategorie</label><select id="bCat"></select>
   <div class="card" style="background:#f7fafc;margin:12px 0;padding:12px">
    <h2 style="margin-bottom:5px">Originalrechnung anhängen</h2>
-   <p class="muted" style="margin:0 0 8px">Foto aufnehmen, vorhandenes Bild oder PDF auswählen. Das Original wird lokal verschlüsselt gespeichert.</p>
+   <p class="muted" style="margin:0 0 8px">Rechnung fotografieren oder ein vorhandenes Bild auswählen. Das Original wird lokal verschlüsselt gespeichert.</p>
    <div class="two">
     <button class="secondary" type="button" onclick="openCamera()">📷 Foto aufnehmen</button>
     <button class="secondary" type="button" onclick="document.getElementById('photoPicker').click()">🖼️ Foto auswählen</button>
    </div>
-   <button class="secondary" type="button" style="width:100%;margin-top:8px" onclick="document.getElementById('pdfPicker').click()">📄 PDF auswählen</button>
    <input id="photoPicker" class="hidden" type="file" accept="image/*" onchange="selectDocument(this.files[0])">
-   <input id="pdfPicker" class="hidden" type="file" accept="application/pdf,.pdf" onchange="selectDocument(this.files[0])">
    <div id="documentSelection" class="muted" style="margin-top:8px">Noch kein Dokument ausgewählt.</div>
-   <button class="secondary" id="ocrButton" type="button" style="width:100%;margin-top:9px" onclick="runInvoiceOCR()">🔎 Rechnung aus Bild oder PDF erkennen</button>
-   <div id="ocrStatus" class="muted" style="margin-top:7px">Texterkennung läuft direkt auf dem iPhone. Beim ersten Start werden die OCR-Dateien einmalig aus dem Internet geladen und lokal zwischengespeichert. Danach sollte die Erkennung auch offline funktionieren.</div>
+   <div id="imageCorrection" class="hidden" style="margin-top:10px"><div class="muted" style="font-weight:700;margin-bottom:6px">Bildkorrektur – Original bleibt unverändert</div><div class="two"><div><img id="originalPreview" alt="Originalbild" style="width:100%;height:130px;object-fit:contain;background:#fff;border:1px solid #d5dfe7;border-radius:8px"><div class="muted">Original</div></div><div><img id="correctedPreview" alt="Optimiertes Bild" style="width:100%;height:130px;object-fit:contain;background:#fff;border:1px solid #d5dfe7;border-radius:8px"><div class="muted">Optimiert</div></div></div><button class="secondary" id="reprocessButton" type="button" style="width:100%;margin-top:8px" onclick="prepareSelectedImage()">Bildkorrektur erneut ausführen</button></div>
+   <button class="secondary" id="ocrButton" type="button" style="width:100%;margin-top:9px" onclick="runInvoiceOCR()">🔎 Rechnung aus Bild erkennen</button>
+   <div id="ocrStatus" class="muted" style="margin-top:7px">Bildkorrektur und deutsche Texterkennung laufen lokal auf dem iPhone. Erkannte Werte bitte immer prüfen.</div>
    <div id="ocrPreview" class="muted hidden" style="margin-top:8px;white-space:pre-wrap;max-height:150px;overflow:auto"></div>
-   <p class="muted" style="margin:7px 0 0">Hinweis: Bilder und PDFs werden lokal erkannt. PDFs mit bis zu 20 Seiten; erkannte Werte bitte immer prüfen. Erkannte Werte bitte immer prüfen.</p>
+   <p class="muted" style="margin:7px 0 0">Hinweis: Unterstützt werden Kamerafotos, Fotos und Screenshots. PDFs können vorab als Bild exportiert werden. Die Originalaufnahme bleibt unverändert archiviert.</p>
    <button id="removeSelectedDocument" class="small-action hidden" type="button" onclick="clearSelectedDocument()">Auswahl entfernen</button>
   </div>
   <button class="primary" id="billSaveBtn" onclick="saveBill()">Rechnung speichern</button>
@@ -104,8 +103,8 @@
  <div class="muted" id="biometricState">Noch nicht eingerichtet.</div>
  <button class="primary" style="width:100%;margin-top:9px" id="enableBiometricButton" onclick="enableBiometricUnlock()">Face ID zum Entsperren aktivieren</button>
  <button class="secondary hidden" style="width:100%;margin-top:9px" id="disableBiometricButton" onclick="disableBiometricUnlock()">Face ID deaktivieren</button></div></div>
- <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">1.0.5</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
- <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die Offline-Texterkennung für Bilder ist enthalten; PDF-OCR folgt später.</div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">1.1.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die Offline-Texterkennung für Bilder ist enthalten. PDF-OCR ist bewusst nicht Bestandteil der Bilderfassung.</div>
 </section>
 </main>
 <div id="cameraModal" class="hidden" style="position:fixed;inset:0;z-index:10001;background:#071522;color:white;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:12px">
@@ -123,7 +122,7 @@ const defaults=()=>({people:[
  {name:'Ich',insurer:'HanseMerkur',tariff:'Neuer Tarif',from:'',to:'',deductible:0,breMode:'fixed',breFixed:0,breCurrent:0,breYears:0,breTierMap:'',breTrigger:'unknown',rates:Object.fromEntries(categories.map(c=>[c,100])),bills:[],history:[]},
  {name:'Sohn',insurer:'',tariff:'',from:'',to:'',deductible:0,breMode:'fixed',breFixed:0,breCurrent:0,breYears:0,breTierMap:'',breTrigger:'unknown',rates:Object.fromEntries(categories.map(c=>[c,100])),bills:[],history:[]}
 ]});
-let db=defaults(),active=0,editingIndex=null,selectedDocument=null,cameraStream=null,torchOn=false,torchSupported=false;
+let db=defaults(),active=0,editingIndex=null,selectedDocument=null,correctedDocument=null,cameraStream=null,torchOn=false,torchSupported=false;
 const ENC_KEY='pkv-manager-v05-encrypted';
 const LEGACY_KEY=KEY;
 let cryptoKey=null, lockTimer=null, gateMode='setup', pendingSalt=null;
@@ -416,118 +415,70 @@ async function createLocalOcrWorker(status){
   logger:m=>{if(m.status)status.textContent='Texterkennung: '+m.status+(m.progress!=null?' '+Math.round(m.progress*100)+' %':'')}
  });
 }
-async function extractPdfText(file,status){
- const pdfjs=await import(new URL('./pdfjs/build/pdf.min.mjs',location.href).href);
- pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/build/pdf.worker.min.mjs',location.href).href;
- const data=new Uint8Array(await file.arrayBuffer());
- const pdf=await pdfjs.getDocument({
-  data,
-  cMapUrl:new URL('./pdfjs/cmaps/',location.href).href,
-  cMapPacked:true,
-  standardFontDataUrl:new URL('./pdfjs/standard_fonts/',location.href).href
- }).promise;
- if(pdf.numPages>20)throw new Error('Das PDF hat '+pdf.numPages+' Seiten. Unterstützt werden derzeit maximal 20 Seiten.');
- let worker=null, combined=[], recognizedPages=0;
+async function loadImageForCorrection(file){
+ return await new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Das Bild konnte nicht geladen werden.'))};
+  img.src=url;
+ });
+}
+async function correctInvoiceImage(file){
+ const img=await loadImageForCorrection(file);
+ const maxSide=2600,scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+ const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+ const source=document.createElement('canvas');source.width=w;source.height=h;
+ const sctx=source.getContext('2d',{willReadFrequently:true});
+ sctx.fillStyle='#fff';sctx.fillRect(0,0,w,h);sctx.drawImage(img,0,0,w,h);
+ const frame=sctx.getImageData(0,0,w,h),d=frame.data;
+ // Graustufen + robuste Kontrastspreizung; das Original wird nicht verändert.
+ let min=255,max=0;
+ for(let i=0;i<d.length;i+=4){const y=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);d[i]=d[i+1]=d[i+2]=y;min=Math.min(min,y);max=Math.max(max,y)}
+ const low=Math.max(0,Math.min(245,min+5)),high=Math.min(255,Math.max(low+20,max-3)),range=Math.max(1,high-low);
+ for(let i=0;i<d.length;i+=4){let y=Math.max(0,Math.min(255,Math.round((d[i]-low)*255/range)));y=y<205?Math.max(0,Math.round(y*.94)):Math.min(255,Math.round(205+(y-205)*1.25));d[i]=d[i+1]=d[i+2]=y;d[i+3]=255}
+ sctx.putImageData(frame,0,0);
+ // Dezente Schärfung durch leichtes Unsharp Masking.
+ const blurred=document.createElement('canvas');blurred.width=w;blurred.height=h;
+ const bctx=blurred.getContext('2d');bctx.filter='blur(1px)';bctx.drawImage(source,0,0);
+ const base=sctx.getImageData(0,0,w,h),soft=bctx.getImageData(0,0,w,h),a=base.data,b=soft.data;
+ for(let i=0;i<a.length;i+=4){const v=a[i]+(a[i]-b[i])*.45;a[i]=a[i+1]=a[i+2]=Math.max(0,Math.min(255,v))}
+ sctx.putImageData(base,0,0);
+ return await new Promise((resolve,reject)=>source.toBlob(blob=>blob?resolve(new File([blob],(file.name||'rechnung').replace(/\.[^.]+$/,'')+'-optimiert.jpg',{type:'image/jpeg'})):reject(new Error('Optimiertes Bild konnte nicht erstellt werden.')),'image/jpeg',.92));
+}
+async function prepareSelectedImage(){
+ if(!selectedDocument||!selectedDocument.type.startsWith('image/'))return;
+ const status=document.getElementById('ocrStatus');status.textContent='Bild wird lokal optimiert …';
  try{
-  for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
-   status.textContent='PDF-Seite '+pageNo+' von '+pdf.numPages+' wird analysiert …';
-   const page=await pdf.getPage(pageNo);
-   const content=await page.getTextContent();
-   const nativeText=content.items.map(x=>x.str||'').join(' ').replace(/\s+/g,' ').trim();
-   if(nativeText.length>=35){
-    combined.push('--- Seite '+pageNo+' (PDF-Text) ---\n'+nativeText);
-    recognizedPages++;
-   }else{
-    if(!worker)worker=await createLocalOcrWorker(status);
-    const viewport=page.getViewport({scale:2.2});
-    const canvas=document.createElement('canvas');
-    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    const ctx=canvas.getContext('2d',{willReadFrequently:true});
-    if(!ctx||canvas.width<10||canvas.height<10)throw new Error('PDF-Seite '+pageNo+' konnte nicht als Bild vorbereitet werden.');
-    await page.render({canvasContext:ctx,viewport}).promise;
-    status.textContent='OCR auf PDF-Seite '+pageNo+' von '+pdf.numPages+' …';
-    // iOS Safari/Tesseract verarbeitet einen PNG-Blob zuverlässiger als ein direkt übergebenes Canvas.
-    const imageBlob=await new Promise((resolve,reject)=>{
-     canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PDF-Seite '+pageNo+' konnte nicht in ein Bild umgewandelt werden.')),'image/png');
-    });
-    if(!imageBlob.size)throw new Error('Das gerenderte Bild von PDF-Seite '+pageNo+' ist leer.');
-    // Letzter Diagnosetest: das PNG selbst sichtbar machen, unabhängig vom Canvas.
-    const debugPreview=document.getElementById('ocrPreview');
-    debugPreview.textContent='PDF-Seite '+pageNo+' – PNG direkt aus PDF.js\\nCanvas: '+canvas.width+' × '+canvas.height+' px\\nPNG: '+imageBlob.size+' Bytes';
-    const debugUrl=URL.createObjectURL(imageBlob);
-    const debugImage=document.createElement('img');
-    debugImage.alt='Direktes PNG der gerenderten PDF-Seite';
-    debugImage.src=debugUrl;
-    debugImage.style.cssText='display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;margin-top:10px;border:1px solid #ccd6df;border-radius:8px;background:#fff';
-    debugPreview.appendChild(debugImage);
-    debugPreview.classList.remove('hidden');
-    // Explizit in ein HTMLImageElement laden: zuverlässigere Bildquelle für Tesseract auf iOS Safari.
-    const imageUrl=URL.createObjectURL(imageBlob);
-    try{
-     const pageImage=await new Promise((resolve,reject)=>{
-      const img=new Image();
-      img.onload=()=>resolve(img);
-      img.onerror=()=>reject(new Error('Das gerenderte PDF-Bild konnte nicht als Bild geladen werden.'));
-      img.src=imageUrl;
-     });
-     if(!pageImage.naturalWidth||!pageImage.naturalHeight)throw new Error('Das gerenderte PDF-Bild hat keine gültigen Bildabmessungen.');
-     const result=await worker.recognize(pageImage);
-     const pageText=(result.data.text||'').trim();
-     const confidence=Number.isFinite(result.data.confidence)?Math.round(result.data.confidence):'n/a';
-     if(!pageText){
-      const preview=document.getElementById('ocrPreview');
-      const details=document.createElement('p');
-      details.textContent='OCR-Diagnose: geladenes Bild '+pageImage.naturalWidth+' × '+pageImage.naturalHeight+
-       ' px; Konfidenz '+confidence+'; Wörter '+((result.data.words||[]).length)+
-       '; Textlänge '+pageText.length+'.';
-      preview.appendChild(details);
-      throw new Error('PDF-Seite '+pageNo+': OCR-Ergebnis leer. Diagnose und Bildvorschau werden angezeigt.');
-     }
-     combined.push('--- Seite '+pageNo+' (Bild-OCR) ---\\n'+pageText);
-     recognizedPages++;
-    }finally{
-     URL.revokeObjectURL(imageUrl);
-     canvas.width=0;canvas.height=0;
-    }
-   }
-   page.cleanup();
-  }
- }finally{if(worker)await worker.terminate()}
- return {text:combined.join('\n\n'),pages:pdf.numPages,recognizedPages};
+  correctedDocument=await correctInvoiceImage(selectedDocument);
+  const originalUrl=URL.createObjectURL(selectedDocument),correctedUrl=URL.createObjectURL(correctedDocument);
+  const op=document.getElementById('originalPreview'),cp=document.getElementById('correctedPreview');
+  if(op.dataset.url)URL.revokeObjectURL(op.dataset.url);if(cp.dataset.url)URL.revokeObjectURL(cp.dataset.url);
+  op.src=originalUrl;op.dataset.url=originalUrl;cp.src=correctedUrl;cp.dataset.url=correctedUrl;
+  document.getElementById('imageCorrection').classList.remove('hidden');
+  status.textContent='Bildkorrektur abgeschlossen. OCR verwendet das optimierte Bild; das Original bleibt unverändert.';
+ }catch(e){status.textContent='Bildkorrektur nicht möglich: '+(e.message||'Fehler')+' Die OCR kann mit dem Originalbild fortgesetzt werden.';correctedDocument=null}
 }
 async function runInvoiceOCR(){
  const status=document.getElementById('ocrStatus'),preview=document.getElementById('ocrPreview'),button=document.getElementById('ocrButton');
- if(!selectedDocument){alert('Bitte zuerst ein Foto oder PDF auswählen.');return}
- button.disabled=true;button.textContent='⏳ Erkennung läuft …';preview.classList.add('hidden');
- let worker=null;
+ if(!selectedDocument){alert('Bitte zuerst ein Foto oder Bild auswählen.');return}
+ if(!selectedDocument.type.startsWith('image/')){status.textContent='Bitte ein Foto, einen Scan oder Screenshot auswählen. PDF-Dateien werden nicht direkt erkannt.';return}
+ button.disabled=true;button.textContent='⏳ Erkennung läuft …';preview.classList.add('hidden');let worker=null;
  try{
-  let recognizedText='';
-  if(selectedDocument.type==='application/pdf'||/\.pdf$/i.test(selectedDocument.name)){
-   status.textContent='Lokale PDF-Verarbeitung wird gestartet …';
-   const result=await extractPdfText(selectedDocument,status);
-   recognizedText=result.text;
-   status.textContent='PDF verarbeitet: '+result.recognizedPages+' von '+result.pages+' Seiten ausgewertet.';
-  }else if(selectedDocument.type.startsWith('image/')){
-   status.textContent='Lokale OCR-Engine wird gestartet …';
-   worker=await createLocalOcrWorker(status);
-   const {data}=await worker.recognize(selectedDocument);
-   recognizedText=data.text||'';
-  }else{
-   throw new Error('Dateiformat wird nicht unterstützt.');
-  }
+  if(!correctedDocument)await prepareSelectedImage();
+  status.textContent='Lokale OCR-Engine wird gestartet …';worker=await createLocalOcrWorker(status);
+  const {data}=await worker.recognize(correctedDocument||selectedDocument),recognizedText=data.text||'';
   const fields=inferInvoiceFields(recognizedText);
   if(fields.name&&!document.getElementById('bName').value)document.getElementById('bName').value=fields.name;
   if(fields.amount&&!document.getElementById('bAmount').value)document.getElementById('bAmount').value=fields.amount.toFixed(2);
   if(fields.date&&!document.getElementById('bDate').value)document.getElementById('bDate').value=fields.date;
   if(fields.category)document.getElementById('bCat').value=fields.category;
-  preview.textContent='Erkannter Text (zur Kontrolle):\n'+(recognizedText||'Kein Text erkannt.').slice(0,6000);
-  preview.classList.remove('hidden');
-  status.textContent='Erkennung abgeschlossen. '+(selectedDocument.type==='application/pdf'?'PDF-Seiten wurden lokal ausgewertet. ':'')+'Erkannte Felder bitte prüfen und bei Bedarf korrigieren.';
- }catch(e){status.textContent='Texterkennung fehlgeschlagen: '+(e.message||'Unbekannter Fehler')+' Bitte Werte manuell eintragen.'}
+  preview.textContent='Erkannter Text (zur Kontrolle):\n'+(recognizedText||'Kein Text erkannt.').slice(0,6000);preview.classList.remove('hidden');
+  status.textContent=recognizedText.trim()?'Erkennung abgeschlossen. Bitte die vorausgefüllten Angaben prüfen.':'Kein Text erkannt. Bitte Bildqualität prüfen oder Angaben manuell eintragen.';
+ }catch(e){status.textContent='Texterkennung fehlgeschlagen: '+(e.message||'Unbekannter Fehler')+' Bitte Bild und OCR-Dateien prüfen.'}
  finally{if(worker)await worker.terminate();button.disabled=false;button.textContent='🔎 Erneut erkennen'}
 }
-function selectDocument(file){if(!file)return;if(!file.type.startsWith('image/')&&file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){alert('Bitte ein Bild oder PDF auswählen.');return}if(file.size>20*1024*1024){alert('Dateien über 20 MB werden im Prototyp noch nicht unterstützt.');return}selectedDocument=file;document.getElementById('documentSelection').textContent=`Ausgewählt: ${file.name} · ${(file.size/1024/1024).toFixed(2)} MB`;document.getElementById('removeSelectedDocument').classList.remove('hidden')}
-function clearSelectedDocument(){selectedDocument=null;document.getElementById('photoPicker').value='';document.getElementById('pdfPicker').value='';document.getElementById('documentSelection').textContent='Noch kein Dokument ausgewählt.';document.getElementById('removeSelectedDocument').classList.add('hidden')}
+function selectDocument(file){if(!file)return;if(!file.type.startsWith('image/')){alert('Bitte ein Foto, einen Scan oder Screenshot auswählen. PDFs bitte vorher als Bild exportieren.');return}if(file.size>20*1024*1024){alert('Dateien über 20 MB werden im Prototyp noch nicht unterstützt.');return}selectedDocument=file;correctedDocument=null;document.getElementById('imageCorrection').classList.add('hidden');document.getElementById('documentSelection').textContent=`Ausgewählt: ${file.name} · ${(file.size/1024/1024).toFixed(2)} MB`;document.getElementById('removeSelectedDocument').classList.remove('hidden');prepareSelectedImage()}
+function clearSelectedDocument(){selectedDocument=null;correctedDocument=null;document.getElementById('photoPicker').value='';document.getElementById('documentSelection').textContent='Noch kein Bild ausgewählt.';document.getElementById('imageCorrection').classList.add('hidden');document.getElementById('ocrPreview').classList.add('hidden');document.getElementById('removeSelectedDocument').classList.add('hidden')}
 async function openCamera(){
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Live-Kamera wird von diesem Browser nicht unterstützt.');
@@ -576,7 +527,7 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='1.0.5';
+const APP_VERSION='1.1.0';
 document.getElementById('appVersion').textContent='Version '+APP_VERSION;
 const installedVersionEl=document.getElementById('installedVersion');if(installedVersionEl)installedVersionEl.textContent=APP_VERSION;
 let swRegistration=null, updateReloading=false;
