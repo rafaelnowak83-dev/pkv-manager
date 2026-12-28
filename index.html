@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102a43"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="PKV Manager">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>PKV Manager</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142536;background:#f3f6f9;--navy:#102a43;--green:#147a59;--line:#e2e9ef}
@@ -26,7 +26,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 1.2.0</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 1.2.1</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -552,7 +552,7 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.2.1';
 document.getElementById('appVersion').textContent='Version '+APP_VERSION;
 const installedVersionEl=document.getElementById('installedVersion');if(installedVersionEl)installedVersionEl.textContent=APP_VERSION;
 let swRegistration=null, updateReloading=false;
