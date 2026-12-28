@@ -15,7 +15,7 @@
 
 <div id="securityGate" style="position:fixed;inset:0;z-index:9999;background:#f3f6f9;display:flex;align-items:center;justify-content:center;padding:22px">
  <div class="card" style="width:100%;max-width:440px;padding:22px">
-  <div style="font-size:30px;text-align:center">🔐</div>
+  <img src="icon-512.png" alt="PKV Manager" style="display:block;width:104px;height:104px;object-fit:contain;margin:0 auto 12px;border-radius:22px">
   <h2 id="gateTitle" style="text-align:center">PKV Manager schützen</h2>
   <p class="muted" id="gateText">Lege ein starkes Passwort fest. Es verschlüsselt deine lokale Datenbank und wird nicht an einen Server übertragen.</p>
   <label id="passLabel">Neues Passwort</label><input id="gatePassword" type="password" autocomplete="new-password" placeholder="Mindestens 12 Zeichen">
@@ -26,7 +26,7 @@
  </div>
 </div>
 
-<header><div class="head"><h1>PKV Manager</h1><span class="pill" id="appVersion">Version 1.2.1</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
+<header><div class="head"><div style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="42" height="42" style="border-radius:11px;object-fit:cover"><h1>PKV Manager</h1></div><span class="pill" id="appVersion">Version 1.2.2</span></div><p>Rechnungen, Tarife und Beitragsrückerstattung im Blick</p></header>
 <main>
 <div id="updateNotice" class="card hidden" style="border:1px solid #b8dfcb;background:#eff9f3">
  <div class="row"><b>Update verfügbar</b><span class="pill">Neue Version</span></div>
@@ -104,7 +104,7 @@
  <div class="muted" id="biometricState">Noch nicht eingerichtet.</div>
  <button class="primary" style="width:100%;margin-top:9px" id="enableBiometricButton" onclick="enableBiometricUnlock()">Face ID zum Entsperren aktivieren</button>
  <button class="secondary hidden" style="width:100%;margin-top:9px" id="disableBiometricButton" onclick="disableBiometricUnlock()">Face ID deaktivieren</button></div></div>
- <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">1.1.0</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
+ <div class="card"><h2>App-Installation</h2><p class="muted">Installierte Version: <b id="installedVersion">1.2.2</b>. Die App funktioniert offline. Updates werden beim Start automatisch gesucht und können hier erneut geprüft werden.</p><button class="secondary" style="width:100%" onclick="checkForAppUpdate(true)">Jetzt auf Updates prüfen</button><button class="secondary" style="width:100%;margin-top:8px" onclick="installHelp()">Installationshinweis anzeigen</button></div>
  <div class="notice">Sicherheitsstand: Rechnungsdaten werden lokal mit AES-256-GCM verschlüsselt. Originalbilder und PDFs werden zusätzlich separat in IndexedDB verschlüsselt abgelegt und in verschlüsselte Backups aufgenommen. Die Anwendung ist weiterhin ein Entwicklungsprototyp und nicht sicherheitsauditiert. Die Offline-Texterkennung für Bilder ist enthalten. PDF-OCR ist bewusst nicht Bestandteil der Bilderfassung.</div>
 </section>
 </main>
@@ -552,7 +552,7 @@ async function restore(){
  }catch(e){alert('Wiederherstellung fehlgeschlagen: Passwort falsch oder Backup beschädigt.')}
 }
 function installHelp(){alert('Öffne diese App in Safari. Tippe auf Teilen und wähle „Zum Home-Bildschirm“. Die App muss zuvor einmal vollständig geladen werden.')}
-const APP_VERSION='1.2.1';
+const APP_VERSION='1.2.2';
 document.getElementById('appVersion').textContent='Version '+APP_VERSION;
 const installedVersionEl=document.getElementById('installedVersion');if(installedVersionEl)installedVersionEl.textContent=APP_VERSION;
 let swRegistration=null, updateReloading=false;
