@@ -1,9 +1,8 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PDF.js – Inhaltsdiagnose</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PDF.js – Bildobjekt-Diagnose</title>
 <style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:18px;background:#f2f6f9;color:#172b3d}
 main{max-width:760px;margin:auto;background:#fff;border:1px solid #d8e2eb;border-radius:18px;padding:18px}
@@ -11,13 +10,12 @@ h1{font-size:23px;margin:0 0 8px}p{line-height:1.45;color:#52677b}
 input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #cbd8e3;margin:8px 0}
 button{background:#e8f0f5;font-weight:700;color:#17364e}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f7fa;padding:12px;border-radius:10px;font-size:13px}
-</style>
-</head>
+</style></head>
 <body><main>
-<h1>PDF.js – Inhaltsdiagnose</h1>
-<p>Dieser Test untersucht nur die PDF-Struktur: Welche Zeichen- und Bildoperationen enthält die Seite? Die PDF bleibt lokal auf dem iPhone. PDF.js wird über das CDN geladen.</p>
+<h1>PDF.js – Bildobjekt-Diagnose</h1>
+<p>Wir lesen die Argumente des einzigen Bildobjekts aus und prüfen, ob PDF.js dessen Bilddaten intern bereitstellt. Die PDF bleibt lokal auf dem iPhone.</p>
 <input id="file" type="file" accept="application/pdf,.pdf">
-<button id="run">PDF-Struktur untersuchen</button>
+<button id="run">Bildobjekt untersuchen</button>
 <pre id="status">Bitte dieselbe PDF auswählen.</pre>
 </main>
 <script type="module">
@@ -29,35 +27,24 @@ document.getElementById('run').addEventListener('click',async()=>{
   const version='6.5.438',base='https://cdn.jsdelivr.net/npm/pdfjs-dist@'+version+'/';
   const pdfjs=await import(base+'build/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc=base+'build/pdf.worker.min.mjs';
-  const data=new Uint8Array(await file.arrayBuffer());
-  const pdf=await pdfjs.getDocument({data,stopAtErrors:false}).promise;
-  const page=await pdf.getPage(1);
-  const op=await page.getOperatorList();
-  const names=new Map();
+  const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),stopAtErrors:false}).promise;
+  const page=await pdf.getPage(1),op=await page.getOperatorList();
+  const out=['PDF.js '+version,'Seiten: '+pdf.numPages,'Operatoren: '+op.fnArray.length];
+  let found=0;
   for(let i=0;i<op.fnArray.length;i++){
-   const id=op.fnArray[i],name=Object.keys(pdfjs.OPS).find(k=>pdfjs.OPS[k]===id)||('OPS_'+id);
-   names.set(name,(names.get(name)||0)+1);
+   const name=Object.keys(pdfjs.OPS).find(k=>pdfjs.OPS[k]===op.fnArray[i])||String(op.fnArray[i]);
+   if(name==='paintImageXObject'||name==='paintJpegXObject'||name==='paintInlineImageXObject'){
+    found++;out.push('Bildoperation '+found+': '+name);
+    out.push('Argumente: '+JSON.stringify(op.argsArray[i],(k,v)=>{
+     if(v instanceof Uint8Array)return '[Uint8Array '+v.length+' Bytes]';
+     if(v instanceof ArrayBuffer)return '[ArrayBuffer '+v.byteLength+' Bytes]';
+     return v;
+    }));
+   }else if(name==='dependency')out.push('Abhängigkeit: '+JSON.stringify(op.argsArray[i]));
   }
-  const counts=[...names.entries()].sort((a,b)=>b[1]-a[1]);
-  const annotations=await page.getAnnotations();
-  const text=await page.getTextContent();
-  const out=[
-   'PDF.js '+version,
-   'Seiten: '+pdf.numPages,
-   'Operatoren insgesamt: '+op.fnArray.length,
-   'Operatoren nach Typ:',
-   ...counts.map(([n,c])=>'  '+n+': '+c),
-   'Text-Items: '+text.items.length,
-   'Textzeichen: '+text.items.map(x=>x.str||'').join('').length,
-   'Annotationen: '+annotations.length,
-   'Page view: '+JSON.stringify(page.view),
-   'Rotate: '+page.rotate,
-   'PDF-Dateigröße: '+file.size+' Bytes',
-   '',
-   'Interpretation: paintImageXObject / paintJpegXObject / paintInlineImageXObject zeigen Bildinhalte an. Wenn Bildoperatoren vorhanden sind, aber das Canvas weiß bleibt, untersuchen wir als Nächstes genau den Bild-/JBIG2-Decodierpfad.'
-  ];
+  out.push('Bildoperationen insgesamt: '+found);
+  out.push('Hinweis: Diese Diagnose liest nur die Operator-Parameter. Sie verändert weder die PDF noch die PKV-App.');
   status.textContent=out.join('\n');
  }catch(e){status.textContent='FEHLER: '+(e&&e.message?e.message:String(e))+'\n'+(e&&e.stack?e.stack:'');}
 });
-</script>
-</body></html>
+</script></main></body></html>
