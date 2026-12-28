@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102a43">
+<title>PKV Manager – PDF.js Einzeltest</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:20px;background:#f2f6f9;color:#172b3d}
+main{max-width:760px;margin:auto;background:white;border:1px solid #d8e2eb;border-radius:18px;padding:20px}
+h1{font-size:23px;margin:0 0 8px}p{line-height:1.45;color:#52677b}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #cbd8e3;margin:8px 0}
+button{background:#e8f0f5;font-weight:700;color:#17364e}
+#status{white-space:pre-wrap;background:#f3f7fa;padding:12px;border-radius:10px;font-size:14px}
+canvas{display:block;width:100%;height:auto;border:1px solid #cbd8e3;border-radius:8px;background:white;margin-top:12px}
+#text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#f8fafc;padding:12px;border-radius:10px}
+</style>
+</head>
+<body><main>
+<h1>PDF.js – isolierter Render-Test</h1>
+<p>Diese Testseite verändert keine Rechnungsdaten. Die ausgewählte PDF bleibt auf dem iPhone und wird nur lokal verarbeitet.</p>
+<input id="file" type="file" accept="application/pdf,.pdf">
+<button id="run">PDF lokal rendern</button>
+<div id="status">Bitte eine PDF auswählen.</div>
+<canvas id="canvas"></canvas>
+<h3>Erkannter PDF-Text (falls vorhanden)</h3>
+<div id="text">Noch keine Datei verarbeitet.</div>
+</main>
+<script type="module">
+const status=document.getElementById('status');
+const fileInput=document.getElementById('file');
+const canvas=document.getElementById('canvas');
+const textBox=document.getElementById('text');
+document.getElementById('run').addEventListener('click',async()=>{
+ const file=fileInput.files&&fileInput.files[0];
+ if(!file){status.textContent='Bitte zuerst eine PDF auswählen.';return;}
+ status.textContent='PDF.js wird geladen …';textBox.textContent='';canvas.width=1;canvas.height=1;
+ try{
+  const pdfjs=await import(new URL('./pdfjs/build/pdf.min.mjs',location.href).href);
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/build/pdf.worker.min.mjs',location.href).href;
+  const data=new Uint8Array(await file.arrayBuffer());
+  const pdf=await pdfjs.getDocument({data,cMapUrl:new URL('./pdfjs/cmaps/',location.href).href,cMapPacked:true,standardFontDataUrl:new URL('./pdfjs/standard_fonts/',location.href).href}).promise;
+  status.textContent='PDF geladen: '+pdf.numPages+' Seite(n). Rendere Seite 1 …';
+  const page=await pdf.getPage(1);
+  const viewport=page.getViewport({scale:2});
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  await page.render({canvasContext:ctx,viewport,background:'#ffffff'}).promise;
+  const image=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG-Erzeugung fehlgeschlagen')),'image/png'));
+  const pixels=ctx.getImageData(0,0,Math.min(64,canvas.width),Math.min(64,canvas.height)).data;
+  let min=255,max=0;for(let i=0;i<pixels.length;i+=4){const v=Math.round((pixels[i]+pixels[i+1]+pixels[i+2])/3);min=Math.min(min,v);max=Math.max(max,v);}
+  const content=await page.getTextContent();
+  const extracted=content.items.map(x=>x.str||'').join(' ').trim();
+  textBox.textContent=extracted||'(Kein eingebetteter Text – bei einem Scan normal.)';
+  status.textContent='ERFOLG: PDF.js hat gerendert.\nSeiten: '+pdf.numPages+'\nCanvas: '+canvas.width+' × '+canvas.height+' px\nPNG: '+image.size+' Bytes\nHelligkeitsbereich (erste 64×64 px): '+min+'–'+max+'\nEingebetteter Text: '+extracted.length+' Zeichen.\nBitte prüfen, ob die Rechnung unten sichtbar ist.';
+ }catch(e){status.textContent='FEHLER: '+(e&&e.message?e.message:String(e))+'\n'+(e&&e.stack?e.stack:'');}
+});
+</script>
+</body></html>
