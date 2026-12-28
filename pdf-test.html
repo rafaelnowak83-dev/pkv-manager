@@ -3,69 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#102a43">
-<title>PDF.js – JBIG2-Kompatibilitätstest</title>
+<title>PDF.js – Inhaltsdiagnose</title>
 <style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:18px;background:#f2f6f9;color:#172b3d}
 main{max-width:760px;margin:auto;background:#fff;border:1px solid #d8e2eb;border-radius:18px;padding:18px}
 h1{font-size:23px;margin:0 0 8px}p{line-height:1.45;color:#52677b}
 input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #cbd8e3;margin:8px 0}
 button{background:#e8f0f5;font-weight:700;color:#17364e}
-#status{white-space:pre-wrap;background:#f3f7fa;padding:12px;border-radius:10px;font-size:14px;overflow-wrap:anywhere}
-canvas{display:block;width:100%;height:auto;border:1px solid #cbd8e3;border-radius:8px;background:#fff;margin-top:12px}
-#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
-.tile{min-height:44px;border:1px solid #cbd8e3;border-radius:5px;font-size:10px;display:flex;align-items:center;justify-content:center}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f7fa;padding:12px;border-radius:10px;font-size:13px}
 </style>
 </head>
 <body><main>
-<h1>PDF.js – JBIG2-Kompatibilitätstest</h1>
-<p>Dieser Test verwendet dieselbe PDF.js-Version, deaktiviert aber die Browser-Bilddecoder-/WASM-Abkürzungen. Die PDF bleibt lokal auf dem iPhone. Nur PDF.js wird über das CDN geladen.</p>
+<h1>PDF.js – Inhaltsdiagnose</h1>
+<p>Dieser Test untersucht nur die PDF-Struktur: Welche Zeichen- und Bildoperationen enthält die Seite? Die PDF bleibt lokal auf dem iPhone. PDF.js wird über das CDN geladen.</p>
 <input id="file" type="file" accept="application/pdf,.pdf">
-<button id="run">PDF mit Fallback rendern</button>
-<div id="status">Bitte dieselbe Hanse-Merkur-PDF auswählen.</div>
-<canvas id="canvas"></canvas>
-<h3>Helligkeitsprüfung über die ganze Seite</h3>
-<div id="tiles"></div>
+<button id="run">PDF-Struktur untersuchen</button>
+<pre id="status">Bitte dieselbe PDF auswählen.</pre>
 </main>
 <script type="module">
 const status=document.getElementById('status'),input=document.getElementById('file');
-const canvas=document.getElementById('canvas'),tiles=document.getElementById('tiles');
 document.getElementById('run').addEventListener('click',async()=>{
  const file=input.files&&input.files[0];if(!file){status.textContent='Bitte zuerst eine PDF auswählen.';return;}
- status.textContent='PDF.js wird geladen …';tiles.innerHTML='';canvas.width=1;canvas.height=1;
+ status.textContent='PDF.js wird geladen …';
  try{
   const version='6.5.438',base='https://cdn.jsdelivr.net/npm/pdfjs-dist@'+version+'/';
   const pdfjs=await import(base+'build/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc=base+'build/pdf.worker.min.mjs';
   const data=new Uint8Array(await file.arrayBuffer());
-  const pdf=await pdfjs.getDocument({
-   data,
-   isImageDecoderSupported:false,
-   isOffscreenCanvasSupported:false,
-   useWasm:false,
-   stopAtErrors:false
-  }).promise;
-  const page=await pdf.getPage(1),viewport=page.getViewport({scale:1.5});
-  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-  await page.render({canvasContext:ctx,viewport,background:'#ffffff'}).promise;
-  const px=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-  let min=255,max=0,dark=0,nonWhite=0,sum=0;
-  for(let i=0;i<px.length;i+=4){const v=Math.round((px[i]+px[i+1]+px[i+2])/3);if(v<min)min=v;if(v>max)max=v;if(v<245)nonWhite++;if(v<128)dark++;sum+=v;}
-  const cols=4,rows=4,tw=Math.floor(canvas.width/cols),th=Math.floor(canvas.height/rows);
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-   const x0=c*tw,y0=r*th;let tmin=255,tmax=0,tdark=0,n=0;
-   for(let y=y0;y<Math.min(y0+th,canvas.height);y+=3)for(let x=x0;x<Math.min(x0+tw,canvas.width);x+=3){
-    const k=(y*canvas.width+x)*4,v=Math.round((px[k]+px[k+1]+px[k+2])/3);
-    tmin=Math.min(tmin,v);tmax=Math.max(tmax,v);if(v<128)tdark++;n++;
-   }
-   const el=document.createElement('div');el.className='tile';
-   el.textContent='Feld '+(r*cols+c+1)+': '+tmin+'–'+tmax+' / dunkel '+tdark;
-   el.style.background=tdark?'#e4f2e9':'#f6f8fa';tiles.appendChild(el);
+  const pdf=await pdfjs.getDocument({data,stopAtErrors:false}).promise;
+  const page=await pdf.getPage(1);
+  const op=await page.getOperatorList();
+  const names=new Map();
+  for(let i=0;i<op.fnArray.length;i++){
+   const id=op.fnArray[i],name=Object.keys(pdfjs.OPS).find(k=>pdfjs.OPS[k]===id)||('OPS_'+id);
+   names.set(name,(names.get(name)||0)+1);
   }
-  const png=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('PNG fehlgeschlagen')),'image/png'));
-  status.textContent='Render abgeschlossen.\nPDF.js '+version+' | '+pdf.numPages+' Seite(n)\nCanvas '+canvas.width+' × '+canvas.height+' px | PNG '+png.size+' Bytes\nGesamte Seite: Helligkeit '+min+'–'+max+' | Pixel unter 245: '+nonWhite+' ('+(100*nonWhite/(canvas.width*canvas.height)).toFixed(2)+' %)\nDunkle Pixel unter 128: '+dark+' | Mittelwert '+(sum/(canvas.width*canvas.height)).toFixed(1)+'\nFallback aktiv: ImageDecoder AUS, OffscreenCanvas AUS, WASM AUS.\nBitte prüfen, ob der Rechnungsinhalt auf dem Canvas sichtbar ist.';
+  const counts=[...names.entries()].sort((a,b)=>b[1]-a[1]);
+  const annotations=await page.getAnnotations();
+  const text=await page.getTextContent();
+  const out=[
+   'PDF.js '+version,
+   'Seiten: '+pdf.numPages,
+   'Operatoren insgesamt: '+op.fnArray.length,
+   'Operatoren nach Typ:',
+   ...counts.map(([n,c])=>'  '+n+': '+c),
+   'Text-Items: '+text.items.length,
+   'Textzeichen: '+text.items.map(x=>x.str||'').join('').length,
+   'Annotationen: '+annotations.length,
+   'Page view: '+JSON.stringify(page.view),
+   'Rotate: '+page.rotate,
+   'PDF-Dateigröße: '+file.size+' Bytes',
+   '',
+   'Interpretation: paintImageXObject / paintJpegXObject / paintInlineImageXObject zeigen Bildinhalte an. Wenn Bildoperatoren vorhanden sind, aber das Canvas weiß bleibt, untersuchen wir als Nächstes genau den Bild-/JBIG2-Decodierpfad.'
+  ];
+  status.textContent=out.join('\n');
  }catch(e){status.textContent='FEHLER: '+(e&&e.message?e.message:String(e))+'\n'+(e&&e.stack?e.stack:'');}
 });
 </script>
