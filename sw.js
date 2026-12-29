@@ -1,4 +1,4 @@
-const CACHE='pkv-manager-v13-0-0';
+const CACHE='pkv-manager-v13-1-0';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./icon-1024.png','./ocr-assets.tar.gz'];
 async function installOcrArchive(cache){
  const url=new URL('./ocr-assets.tar.gz',self.registration.scope).href;
